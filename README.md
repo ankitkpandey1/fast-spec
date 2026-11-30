@@ -69,7 +69,7 @@ something you can observe.
 
 ## What you get
 
-Three files in your repository.
+A spec and its sources, in `specs/<slug>/` of your repository.
 
 **`sources/inputs.md`**: everything you said during the run, word for word, starting with the
 idea.

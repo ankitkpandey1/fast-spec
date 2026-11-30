@@ -21,7 +21,7 @@ credit you in the fix unless you ask us not to.
 
 ## What it does with your data
 
-The skill is text for your agent. The lint script reads three files in the folder you name and
+The skill is text for your agent. The lint script reads the spec files in the folder you name and
 prints to the terminal. It makes no network request and has no telemetry. The installer, run
 without a checkout, downloads the repository from GitHub and deletes the download after copying
 the skill. When the agent searches the web for you, that is your agent's doing: the skill tells

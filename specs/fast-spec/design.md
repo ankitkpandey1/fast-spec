@@ -418,7 +418,7 @@ Covers: R-015
 Kind: manual
 Setup: a transcript of one finished run and `git status` of the target repository.
 Action: a reviewer reads the last message and the list of changed files.
-Expected: the last message has the three file paths and a summary. The only changed files are
+Expected: the last message has the paths of the two spec files and of `sources/`, and a summary. The only changed files are
 under `specs/<slug>/`.
 
 ### C-017 No dependencies

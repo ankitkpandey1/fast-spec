@@ -4,6 +4,10 @@ Read this before you write any file. The folder is `specs/<slug>/` with `product
 `design.md` and `sources/` (`inputs.md`, `trajectory.md`, `notes.md`). The lint checks these
 shapes. Text in angle brackets is a slot: replace it and remove the brackets.
 
+`specs/` sits at the root of the target repository. Run the lint from that root:
+`python3 <skill-dir>/scripts/spec_lint.py specs/<slug>`. After an early stop no approval is asked,
+also not when the gate changes a requirement.
+
 Format rules:
 - An id is a `###` heading that starts with the id: `### N-001 <title>`. The id is three or more
   digits. Number from 001 and do not reuse an id.

@@ -25,7 +25,7 @@ There is nothing to build. Users need only Python 3.10 for the lint script.
     ruff check skills/fast-spec/scripts/spec_lint.py
     python3 skills/fast-spec/scripts/spec_lint.py examples/rate-limit
 
-Then try the skill on a small idea in a real agent session and read the three files it writes.
+Then try the skill on a small idea in a real agent session and read the files it writes.
 Do the questions come in the shape in `references/question-format.md`? Does `spec_lint.py` pass?
 
 ## Change a lint rule

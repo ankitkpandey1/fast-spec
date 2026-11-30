@@ -1,5 +1,9 @@
 # Inputs: fast-spec
 
+This file holds the idea and every later message that shaped the spec. Messages from the session
+that built the first version and concern only the repository (licence, tests, CI, commit author)
+are left out.
+
 ### U-001 The idea
 In reply to: start
 > i want to create a new oss skill fast-spec in my repo (private first oss once prod ready) idea
@@ -74,3 +78,11 @@ In reply to: Do you approve the changed product spec (19 requirements)?
 In reply to: sent while the agent-call change was being written
 > and it must track trajectory so we have output spec and sources (which has all inputs from
 > users, tracjector and notes)
+
+### U-016 Progress check
+In reply to: sent while the sources folder was being written
+> done?
+
+### U-017 Progress check
+In reply to: the note that version 0.3.0 was pushed and a dry run was still running
+> all done?
