@@ -17,7 +17,8 @@ Every question has five parts, in this order.
 Rules:
 - Short sentences. Gloss any term the user did not use first.
 - No internal ids except note ids.
-- Never ask what a note answers. If a note answers it, state it as a call instead.
+- One question closes exactly one hole. Never ask what a note answers: close that hole with the
+  note instead.
 - Record the answer in the user's words in the Decisions log (product) or in the Evidence line of
   the decision (design).
 

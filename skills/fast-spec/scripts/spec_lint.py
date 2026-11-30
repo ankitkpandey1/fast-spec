@@ -13,7 +13,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 # code -> (message, fix hint)
 CODES: dict[str, tuple[str, str]] = {
@@ -30,12 +30,27 @@ CODES: dict[str, tuple[str, str]] = {
     "SL011": ("decision has no Evidence", "add 'Evidence:' with note ids or a quote from the user"),
     "SL012": ("decision has no Rejected", "add 'Rejected:' with each rejected option and the reason"),
     "SL013": ("note has no Source", "add 'Source:' with path:line or a URL (or 'user' for a user note)"),
-    "SL014": ("placeholder text", "replace it with the real content, or move the doubt to a question for the user"),
+    "SL014": ("placeholder text", "replace it with the real content, or record the doubt as a hole"),
     "SL015": (
         "Open questions is not exactly 'None'",
         "ask the user each open question, record the answer, then write None",
     ),
     "SL016": ("note Kind is missing or not code, web or user", "set Kind to exactly one of: code, web, user"),
+    "SL017": ("notes.md has no '## Holes' section", "add '## Holes' after the last note; write None if there are no holes"),
+    "SL018": ("hole is missing a field", "add the field: Phase, Raised by, Tried and Closed by are all required"),
+    "SL019": (
+        "hole Tried lacks a 'code:' part or a 'web:' part, or a part is empty",
+        "write 'Tried: code: <what was searched>; web: <what was searched>'; use 'none, <reason>' for a part",
+    ),
+    "SL020": ("hole closed by a note id that is not defined", "add the note to notes.md or fix the id"),
+    "SL021": ("hole closed by 'assumed' without 'If wrong:'", "add 'If wrong: <what breaks>' to the Closed by line"),
+    "SL022": ("notes.md has no 'Web research:' line", "add 'Web research: yes' or 'Web research: no, <reason>'"),
+    "SL023": ("hole Phase is not product or design", "set Phase to exactly one of: product, design"),
+    "SL024": (
+        "hole Raised by is not recon, answer to H-nnn, dry run or contradiction",
+        "set Raised by to one of: recon, answer to H-nnn, dry run, contradiction",
+    ),
+    "SL025": ("hole Closed by does not start with note, user or assumed", "start Closed by with note, user or assumed"),
 }
 
 PRODUCT_SECTIONS = [
@@ -59,13 +74,17 @@ DESIGN_SECTIONS = [
 ]
 CHECK_KINDS = {"test", "property", "manual"}
 NOTE_KINDS = {"code", "web", "user"}
+HOLE_PHASES = {"product", "design"}
+RAISED_BY = re.compile(r"^(recon|dry run|contradiction|answer to H-\d{3,})$")
+TRIED_PARTS = re.compile(r"^code:\s*(\S.*?)\s*;\s*web:\s*(\S.*)$")
+WEB_RESEARCH = re.compile(r"^Web research:\s*(yes|no,\s*\S.*)$")
 
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
-DEFINITION = re.compile(r"^#{3,6}\s+([NRDC])-(\d{3,})\b")
+DEFINITION = re.compile(r"^#{3,6}\s+([NRDCH])-(\d{3,})\b")
 REFERENCE = re.compile(r"\b([NR])-(\d{3,})\b")
 FIELD = re.compile(
-    r"^\s*(?:[-*+]\s+)?(?:\*\*)?(Source|Kind|Chosen|Rejected|Evidence|Revisit when|Covers|Setup|Action|Expected)"
+    r"^\s*(?:[-*+]\s+)?(?:\*\*)?(Source|Kind|Chosen|Rejected|Evidence|Revisit when|Covers|Setup|Action|Expected|Phase|Raised by|Tried|Closed by)"
     r"(?::\*\*|\*\*:|:)\s*(.*)$"
 )
 PLACEHOLDERS = [
@@ -256,7 +275,54 @@ def check_notes(doc: Doc) -> tuple[list[Error], list[Entry]]:
         if kind is None or kind.value.strip("`") not in NOTE_KINDS:
             errors.append(Error(doc.path, kind.line if kind else entry.line, "SL016", entry.ident))
     errors += check_placeholders(doc, [])
+    if not any(WEB_RESEARCH.match(text) for i, text in enumerate(doc.lines) if not doc.fenced[i]):
+        errors.append(Error(doc.path, 1, "SL022"))
     return errors, entries
+
+
+def check_holes(doc: Doc, notes: set[str]) -> tuple[list[Error], list[Entry]]:
+    holes = parse_entries(doc, "H")
+    errors = check_duplicates(doc, holes)
+    if not any(level == 2 and text.strip().lower() == "holes" for _, level, text in doc.headings()):
+        errors.append(Error(doc.path, 1, "SL017"))
+    for hole in holes:
+        errors += check_hole(doc, hole, notes)
+    return errors, holes
+
+
+def check_hole(doc: Doc, hole: Entry, notes: set[str]) -> list[Error]:
+    errors: list[Error] = []
+    for name in ("Phase", "Raised by", "Tried", "Closed by"):
+        if not hole.fields.get(name, Field("", 0)).value:
+            errors.append(Error(doc.path, hole.line, "SL018", f"{hole.ident} has no {name}"))
+    phase = hole.fields.get("Phase")
+    if phase and phase.value and phase.value not in HOLE_PHASES:
+        errors.append(Error(doc.path, phase.line, "SL023", f"{hole.ident} has '{phase.value}'"))
+    raised = hole.fields.get("Raised by")
+    if raised and raised.value and not RAISED_BY.match(raised.value):
+        errors.append(Error(doc.path, raised.line, "SL024", f"{hole.ident} has '{raised.value}'"))
+    tried = hole.fields.get("Tried")
+    if tried and tried.value and not TRIED_PARTS.match(tried.value):
+        errors.append(Error(doc.path, tried.line, "SL019", hole.ident))
+    closed = hole.fields.get("Closed by")
+    if closed and closed.value:
+        errors += check_closed_by(doc, hole, closed, notes)
+    return errors
+
+
+def check_closed_by(doc: Doc, hole: Entry, closed: Field, notes: set[str]) -> list[Error]:
+    value = closed.value
+    if value.startswith("note"):
+        ids = [f"N-{n}" for letter, n in REFERENCE.findall(value) if letter == "N"]
+        missing = [i for i in ids if i not in notes]
+        if not ids or missing:
+            return [Error(doc.path, closed.line, "SL020", f"{hole.ident}: {', '.join(missing) or 'no note id'}")]
+        return []
+    if value.startswith("assumed"):
+        return [] if "If wrong:" in value else [Error(doc.path, closed.line, "SL021", hole.ident)]
+    if value.startswith("user"):
+        return []
+    return [Error(doc.path, closed.line, "SL025", f"{hole.ident} has '{value[:40]}'")]
 
 
 def check_product(doc: Doc, notes: set[str]) -> tuple[list[Error], list[Entry]]:
@@ -322,15 +388,19 @@ def lint(folder: Path) -> tuple[list[Error], str]:
     docs = {n: load(folder / n, str(folder / n)) for n in names}
     notes_errors, notes = check_notes(docs["notes.md"])
     note_ids = {n.ident for n in notes}
+    hole_errors, holes = check_holes(docs["notes.md"], note_ids)
     product_errors, reqs = check_product(docs["product.md"], note_ids)
     design_errors, design = check_design(docs["design.md"], note_ids, reqs)
     for error in design_errors:
         if error.code == "SL007":
             error.path = docs["product.md"].path
-    errors = notes_errors + product_errors + design_errors
+    errors = notes_errors + hole_errors + product_errors + design_errors
     errors.sort(key=lambda e: (names.index(Path(e.path).name), e.line))
     checks = sum(1 for e in design if e.letter == "C")
-    summary = f"OK: {len(notes)} notes, {len(reqs)} requirements, {len(design) - checks} decisions, {checks} checks"
+    summary = (
+        f"OK: {len(notes)} notes, {len(holes)} holes, {len(reqs)} requirements, "
+        f"{len(design) - checks} decisions, {checks} checks"
+    )
     return errors, summary
 
 

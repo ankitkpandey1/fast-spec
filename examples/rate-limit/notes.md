@@ -2,6 +2,8 @@
 
 Idea (user's words): "Each API key should be limited so one noisy client cannot slow down the others."
 
+Web research: yes
+
 ### N-001 Every request is tied to an API key before any handler runs
 Source: src/api/middleware/auth.py:41
 Kind: code
@@ -21,3 +23,32 @@ RFC 6585 defines 429 Too Many Requests and says the response may include a Retry
 Source: user, first answer in the product interview
 Kind: user
 "Per key. One customer can have three keys and each gets its own limit."
+
+## Holes
+
+### H-001 Whether the limit applies to each key or to each customer
+Phase: product
+Raised by: recon
+Tried: code: src/api/middleware/auth.py knows the key but not the owner (N-001); web: none, this
+  is the user's intent, not an outside fact
+Closed by: user, "Per key. One customer can have three keys and each gets its own limit."
+
+### H-002 What the default limit is
+Phase: product
+Raised by: recon
+Tried: code: searched src/api for an existing limit or config key, none found; web: none, the
+  right number depends on this product's traffic
+Closed by: user, "100 per minute is fine to start."
+
+### H-003 What a limited client receives
+Phase: design
+Raised by: recon
+Tried: code: no handler returns 429 today; web: the HTTP standard for too many requests (N-003)
+Closed by: note N-003
+
+### H-004 Where the counts are kept
+Phase: design
+Raised by: recon
+Tried: code: src/api/cache.py shows Redis is shared by all workers (N-002); web: none, the code
+  answers it
+Closed by: note N-002

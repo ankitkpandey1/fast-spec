@@ -4,6 +4,19 @@ All notable changes are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0]
+
+### Changed
+- Holes drive the run. The size table and the fixed number of questions per phase are gone.
+- Each hole is recorded in `notes.md` with what was tried in the code and on the web and how it
+  was closed. The user is asked only when code and web cannot close a hole.
+- Guesses found by the checker dry run become holes and are closed the same way.
+- Product and design questions are asked in one round when they fit one.
+
+### Added
+- Lint codes SL017 to SL025 for the hole records and the `Web research:` line.
+- `specs/fast-spec/`: the spec of fast-spec, written by fast-spec.
+
 ## [0.1.0]
 
 ### Added

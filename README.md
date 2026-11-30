@@ -17,7 +17,9 @@ spec first, then a design spec, and checks both.
 - **Built to be checked.** Every requirement maps to a named check with setup, action and
   expected result. A script lints the spec, and a fresh agent tries to outline the checker from
   the spec alone and lists what it had to guess.
-- **Sized to the idea.** A small idea gets 3 questions per phase and a short spec.
+- **Holes decide the length.** It lists the holes in the idea, closes what it can from code and
+  the web, and asks you only the rest. No fixed number of questions. A small idea is short
+  because it has few holes.
 - **Plain files.** Markdown in your repository. Anyone can build from them. No lock-in, no
   service, no model beyond your own agent.
 
@@ -121,19 +123,20 @@ A complete small example (rate limit per API key) is in
 
 | Step | What happens |
 |---|---|
-| 0 | Size the idea: small, medium or large. Size sets the question budget (3, 6, 10 per phase) and the length of the spec. |
-| 1 | Recon: read the code, search the web if the idea needs outside facts, save notes with sources. |
-| 2 | Product interview: who, the problem, the wanted behaviour, non-goals, how we know it is done. |
-| 3 | Write `product.md`. You approve it. |
-| 4 | Design interview: approach, interfaces, failure and edge behaviour, limits, how each requirement is checked. |
-| 5 | Write `design.md`. |
-| 6 | Gate: `spec_lint.py` passes, and a fresh agent that reads only the two specs reports no guesses about how to build the checker. |
-| 7 | Hand off: the three paths and a five-line summary. It never writes product code. |
+| 1 | Recon: read the code, search the web only if the idea needs an outside fact, save notes with sources. |
+| 2 | List the holes: every point where the idea is silent or contradicts itself and the answer would change the build or the check. Each hole records what was tried in code and on the web. You see the holes that need you and a count before the first question. |
+| 3 | Interview: one question per hole that code and web could not close. If they fit one question round, product and design are asked together. Otherwise product first, you approve `product.md`, then design. New holes and contradictions raised by your answers join the list. |
+| 4 | Write `product.md` and `design.md`. No cap and no minimum on length. |
+| 5 | Gate: `spec_lint.py` passes, and a fresh agent that reads only the two specs reports no guesses about how to build the checker. Each guess becomes a hole and is closed the same way: code, web, then you. |
+| 6 | Hand off: the three paths and a short summary. It never writes product code. |
+
+Say "enough" at any time. The open holes are written as assumptions that say what breaks if
+they are wrong, and the gate still runs.
 
 What the lint checks: the sections and their order, ids that are used but not defined, a
 requirement with no check, a check with no Covers, Kind, Setup, Action or Expected, a decision
-with no Evidence or no Rejected, a note with no Source, leftover placeholders, and Open
-questions that is not `None`. `spec_lint.py --help` lists every code.
+with no Evidence or no Rejected, a note with no Source, a hole with no record of what was tried or how it was closed, leftover
+placeholders, and Open questions that is not `None`. `spec_lint.py --help` lists every code.
 
 ## Use it from an agent
 
@@ -156,7 +159,7 @@ fast-spec stops at the spec.
 
 | Tool | How it asks | Files | Checking |
 |---|---|---|---|
-| fast-spec | Recon first, then one issue per question with context, how to decide, options and a recommendation tied to notes. Budget set by size. | notes, product spec, design spec | Every requirement mapped to a named check. Script lint. A fresh agent outlines the checker and lists its guesses. |
+| fast-spec | Recon first, then one issue per question with context, how to decide, options and a recommendation tied to notes. No fixed number of questions: the holes decide. | notes, product spec, design spec | Every requirement mapped to a named check. Script lint. A fresh agent outlines the checker and lists its guesses. |
 | [spec-kit](https://github.com/github/spec-kit) | A clarify step asks up to 5 questions, one at a time, each with a recommended option. Skips questions that would not change the build. | spec, plan, research, data model, tasks and more | Checklists as "unit tests" for the spec. A read-only analyze step reports duplication, ambiguity and coverage gaps. |
 | [Kiro](https://kiro.dev/docs/specs/) | No structured interview. You describe the feature, then review and comment on each document. | requirements, design, tasks | Not covered here. |
 | [superpowers brainstorming](https://github.com/obra/superpowers) | Reads the code first. One question at a time, only if the answer changes what is built. | one design doc, then a plan | A fresh agent reads the doc and its questions are sorted into answered, the agent's call, or the human's. |
@@ -164,7 +167,7 @@ fast-spec stops at the spec.
 
 A write-up of the spec-kit and Kiro workflows
 ([Fowler and Böckeler](https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html))
-found them verbose for small changes. fast-spec sizes the spec to the idea for that reason.
+found them verbose for small changes. fast-spec lets the holes in the idea set the length for that reason.
 
 ## FAQ
 
@@ -176,8 +179,8 @@ secrets out of the queries.
 **Does it write code?** No. It stops after the spec. Start a fresh session and give the agent
 `specs/<slug>/` to build from.
 
-**What if my idea is small?** The agent sizes it. A small idea gets up to 3 questions per phase,
-at most 5 requirements and 3 decisions.
+**What if my idea is small?** Then it has few holes. You get one short question round, a short
+spec, and a dry run that passes on the first try.
 
 **What if I do not want to be asked?** Say so. The agent states each call as an assumption
 instead, and lists them in the hand-off. The spec gets weaker where it guesses.
