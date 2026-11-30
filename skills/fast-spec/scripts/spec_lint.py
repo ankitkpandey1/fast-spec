@@ -1,0 +1,374 @@
+#!/usr/bin/env python3
+"""Check a fast-spec folder: notes.md, product.md and design.md.
+
+Stdlib only, Python 3.10 or newer. The agent writes the spec; this script only
+checks that it has the right shape and that every id points at something.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+VERSION = "0.1.0"
+
+# code -> (message, fix hint)
+CODES: dict[str, tuple[str, str]] = {
+    "SL001": ("file not found", "create the file; see references/templates.md"),
+    "SL002": ("missing section", "add the section heading at level 2, in the order the template gives"),
+    "SL003": ("section out of order", "move the section to its place in the template order"),
+    "SL004": ("duplicate id", "give every id one definition; renumber the second one"),
+    "SL005": ("note id used but not defined in notes.md", "add the note to notes.md or fix the id"),
+    "SL006": ("requirement id used but not defined in product.md", "add the requirement to product.md or fix the id"),
+    "SL007": ("requirement has no check", "add a check in design.md whose Covers line names this requirement"),
+    "SL008": ("check has no Covers line with a requirement id", "add 'Covers: R-nnn' to the check"),
+    "SL009": ("check is missing a field", "add the field: Kind, Setup, Action and Expected are all required"),
+    "SL010": ("check Kind is not test, property or manual", "set Kind to exactly one of: test, property, manual"),
+    "SL011": ("decision has no Evidence", "add 'Evidence:' with note ids or a quote from the user"),
+    "SL012": ("decision has no Rejected", "add 'Rejected:' with each rejected option and the reason"),
+    "SL013": ("note has no Source", "add 'Source:' with path:line or a URL (or 'user' for a user note)"),
+    "SL014": ("placeholder text", "replace it with the real content, or move the doubt to a question for the user"),
+    "SL015": (
+        "Open questions is not exactly 'None'",
+        "ask the user each open question, record the answer, then write None",
+    ),
+    "SL016": ("note Kind is missing or not code, web or user", "set Kind to exactly one of: code, web, user"),
+}
+
+PRODUCT_SECTIONS = [
+    "Problem",
+    "Users",
+    "Goals",
+    "Non-goals",
+    "Requirements",
+    "Assumptions",
+    "Decisions log",
+    "Open questions",
+]
+DESIGN_SECTIONS = [
+    "Approach",
+    "Decisions",
+    "Interfaces",
+    "Edge cases",
+    "Checks",
+    "Build order",
+    "Open questions",
+]
+CHECK_KINDS = {"test", "property", "manual"}
+NOTE_KINDS = {"code", "web", "user"}
+
+FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
+HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+DEFINITION = re.compile(r"^#{3,6}\s+([NRDC])-(\d{3,})\b")
+REFERENCE = re.compile(r"\b([NR])-(\d{3,})\b")
+FIELD = re.compile(
+    r"^\s*(?:[-*+]\s+)?(?:\*\*)?(Source|Kind|Chosen|Rejected|Evidence|Revisit when|Covers|Setup|Action|Expected)"
+    r"(?::\*\*|\*\*:|:)\s*(.*)$"
+)
+PLACEHOLDERS = [
+    re.compile(r"\bTBD\b"),
+    re.compile(r"\bTODO\b"),
+    re.compile(r"\?\?\?"),
+    re.compile(r"<fill"),
+]
+TRAILING_ETC = re.compile(r"\betc\.?\s*$")
+
+
+@dataclass
+class Error:
+    path: str
+    line: int
+    code: str
+    detail: str = ""
+
+    def render(self) -> str:
+        message, hint = CODES[self.code]
+        extra = f": {self.detail}" if self.detail else ""
+        return f"{self.path}:{self.line}: {self.code} {message}{extra}\n    fix: {hint}"
+
+
+@dataclass
+class Field:
+    value: str
+    line: int
+
+
+@dataclass
+class Entry:
+    letter: str
+    ident: str
+    line: int
+    end: int
+    fields: dict[str, Field] = field(default_factory=dict)
+
+
+@dataclass
+class Doc:
+    path: str
+    lines: list[str]
+    fenced: list[bool]
+
+    def headings(self) -> list[tuple[int, int, str]]:
+        """Return (index, level, text) for each heading outside code fences."""
+        found: list[tuple[int, int, str]] = []
+        for i, text in enumerate(self.lines):
+            if self.fenced[i]:
+                continue
+            match = HEADING.match(text)
+            if match:
+                found.append((i, len(match.group(1)), match.group(2)))
+        return found
+
+
+def load(path: Path, shown: str) -> Doc:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    fenced: list[bool] = []
+    marker = ""
+    for text in lines:
+        match = FENCE.match(text)
+        if marker:
+            fenced.append(True)
+            if match and match.group(1)[0] == marker[0] and len(match.group(1)) >= len(marker):
+                marker = ""
+        elif match:
+            fenced.append(True)
+            marker = match.group(1)
+        else:
+            fenced.append(False)
+    return Doc(shown, lines, fenced)
+
+
+def parse_entries(doc: Doc, letters: str) -> list[Entry]:
+    heading_idx = [i for i, _, _ in doc.headings()]
+    entries: list[Entry] = []
+    for i in heading_idx:
+        match = DEFINITION.match(doc.lines[i])
+        if not match or match.group(1) not in letters:
+            continue
+        later = [j for j in heading_idx if j > i]
+        end = later[0] if later else len(doc.lines)
+        entry = Entry(match.group(1), f"{match.group(1)}-{match.group(2)}", i + 1, end)
+        current: str | None = None
+        for j in range(i + 1, end):
+            if doc.fenced[j]:
+                continue
+            hit = FIELD.match(doc.lines[j])
+            if hit:
+                current = hit.group(1)
+                if current not in entry.fields:
+                    entry.fields[current] = Field(hit.group(2).strip(), j + 1)
+                else:
+                    current = None
+            elif current and doc.lines[j][:1] in (" ", "\t") and doc.lines[j].strip():
+                entry.fields[current].value = (entry.fields[current].value + " " + doc.lines[j].strip()).strip()
+        entries.append(entry)
+    return entries
+
+
+def check_sections(doc: Doc, required: list[str]) -> list[Error]:
+    errors: list[Error] = []
+    seen: dict[str, int] = {}
+    for idx, level, text in doc.headings():
+        if level == 2 and text.strip().lower() not in seen:
+            seen[text.strip().lower()] = idx + 1
+    last = 0
+    for name in required:
+        line = seen.get(name.lower())
+        if line is None:
+            errors.append(Error(doc.path, 1, "SL002", f"'{name}'"))
+        elif line < last:
+            errors.append(Error(doc.path, line, "SL003", f"'{name}'"))
+        else:
+            last = line
+    return errors
+
+
+def check_duplicates(doc: Doc, entries: list[Entry]) -> list[Error]:
+    first: dict[str, int] = {}
+    errors: list[Error] = []
+    for entry in entries:
+        if entry.ident in first:
+            errors.append(Error(doc.path, entry.line, "SL004", f"{entry.ident} (first at line {first[entry.ident]})"))
+        else:
+            first[entry.ident] = entry.line
+    return errors
+
+
+def check_references(doc: Doc, letter: str, defined: set[str], code: str) -> list[Error]:
+    errors: list[Error] = []
+    for i, text in enumerate(doc.lines):
+        if doc.fenced[i]:
+            continue
+        start = 0
+        definition = DEFINITION.match(text)
+        if definition:
+            start = definition.end()
+        for match in REFERENCE.finditer(text, start):
+            ident = f"{match.group(1)}-{match.group(2)}"
+            if match.group(1) == letter and ident not in defined:
+                errors.append(Error(doc.path, i + 1, code, ident))
+    return errors
+
+
+def check_open_questions(doc: Doc) -> list[Error]:
+    headings = doc.headings()
+    for pos, (idx, level, text) in enumerate(headings):
+        if level != 2 or text.strip().lower() != "open questions":
+            continue
+        stop = len(doc.lines)
+        for later_idx, later_level, _ in headings[pos + 1 :]:
+            if later_level <= 2:
+                stop = later_idx
+                break
+        body = [(j, doc.lines[j].strip()) for j in range(idx + 1, stop) if doc.lines[j].strip()]
+        if len(body) == 1 and body[0][1] == "None":
+            return []
+        return [Error(doc.path, (body[0][0] if body else idx) + 1, "SL015")]
+    return []
+
+
+def check_placeholders(doc: Doc, entries: list[Entry]) -> list[Error]:
+    in_entry: set[int] = set()
+    for entry in entries:
+        in_entry.update(range(entry.line - 1, entry.end))
+    errors: list[Error] = []
+    for i, text in enumerate(doc.lines):
+        if doc.fenced[i]:
+            continue
+        hit = next((p.pattern for p in PLACEHOLDERS if p.search(text)), None)
+        if hit is None and i in in_entry and TRAILING_ETC.search(text):
+            hit = "etc."
+        if hit:
+            errors.append(Error(doc.path, i + 1, "SL014", text.strip()[:60]))
+    return errors
+
+
+def check_notes(doc: Doc) -> tuple[list[Error], list[Entry]]:
+    entries = parse_entries(doc, "N")
+    errors = check_duplicates(doc, entries)
+    for entry in entries:
+        if not entry.fields.get("Source", Field("", 0)).value:
+            errors.append(Error(doc.path, entry.line, "SL013", entry.ident))
+        kind = entry.fields.get("Kind")
+        if kind is None or kind.value.strip("`") not in NOTE_KINDS:
+            errors.append(Error(doc.path, kind.line if kind else entry.line, "SL016", entry.ident))
+    errors += check_placeholders(doc, [])
+    return errors, entries
+
+
+def check_product(doc: Doc, notes: set[str]) -> tuple[list[Error], list[Entry]]:
+    entries = parse_entries(doc, "R")
+    errors = check_sections(doc, PRODUCT_SECTIONS) + check_duplicates(doc, entries)
+    errors += check_references(doc, "N", notes, "SL005")
+    errors += check_open_questions(doc) + check_placeholders(doc, entries)
+    return errors, entries
+
+
+def check_design(doc: Doc, notes: set[str], reqs: list[Entry]) -> tuple[list[Error], list[Entry]]:
+    entries = parse_entries(doc, "DC")
+    errors = check_sections(doc, DESIGN_SECTIONS) + check_duplicates(doc, entries)
+    errors += check_references(doc, "N", notes, "SL005")
+    errors += check_references(doc, "R", {r.ident for r in reqs}, "SL006")
+    covered: set[str] = set()
+    for entry in entries:
+        if entry.letter == "D":
+            errors += check_decision(doc, entry)
+        else:
+            errors += check_check(doc, entry, covered)
+    for req in reqs:
+        if req.ident not in covered:
+            errors.append(Error("", req.line, "SL007", req.ident))
+    errors += check_open_questions(doc) + check_placeholders(doc, [e for e in entries if e.letter == "C"])
+    return errors, entries
+
+
+def check_decision(doc: Doc, entry: Entry) -> list[Error]:
+    errors: list[Error] = []
+    if not entry.fields.get("Evidence", Field("", 0)).value:
+        errors.append(Error(doc.path, entry.line, "SL011", entry.ident))
+    if not entry.fields.get("Rejected", Field("", 0)).value:
+        errors.append(Error(doc.path, entry.line, "SL012", entry.ident))
+    return errors
+
+
+def check_check(doc: Doc, entry: Entry, covered: set[str]) -> list[Error]:
+    errors: list[Error] = []
+    ids = REFERENCE.findall(entry.fields["Covers"].value) if "Covers" in entry.fields else []
+    reqs = [f"R-{n}" for letter, n in ids if letter == "R"]
+    covered.update(reqs)
+    if not reqs:
+        errors.append(
+            Error(
+                doc.path, entry.fields["Covers"].line if "Covers" in entry.fields else entry.line, "SL008", entry.ident
+            )
+        )
+    for name in ("Kind", "Setup", "Action", "Expected"):
+        if not entry.fields.get(name, Field("", 0)).value:
+            errors.append(Error(doc.path, entry.line, "SL009", f"{entry.ident} has no {name}"))
+    kind = entry.fields.get("Kind")
+    if kind and kind.value and kind.value.strip("`") not in CHECK_KINDS:
+        errors.append(Error(doc.path, kind.line, "SL010", f"{entry.ident} has '{kind.value}'"))
+    return errors
+
+
+def lint(folder: Path) -> tuple[list[Error], str]:
+    names = ("notes.md", "product.md", "design.md")
+    missing = [Error(str(folder / n), 1, "SL001") for n in names if not (folder / n).is_file()]
+    if missing:
+        return missing, ""
+    docs = {n: load(folder / n, str(folder / n)) for n in names}
+    notes_errors, notes = check_notes(docs["notes.md"])
+    note_ids = {n.ident for n in notes}
+    product_errors, reqs = check_product(docs["product.md"], note_ids)
+    design_errors, design = check_design(docs["design.md"], note_ids, reqs)
+    for error in design_errors:
+        if error.code == "SL007":
+            error.path = docs["product.md"].path
+    errors = notes_errors + product_errors + design_errors
+    errors.sort(key=lambda e: (names.index(Path(e.path).name), e.line))
+    checks = sum(1 for e in design if e.letter == "C")
+    summary = f"OK: {len(notes)} notes, {len(reqs)} requirements, {len(design) - checks} decisions, {checks} checks"
+    return errors, summary
+
+
+def build_parser() -> argparse.ArgumentParser:
+    table = "\n".join(f"  {code}  {msg}. Fix: {hint}." for code, (msg, hint) in CODES.items())
+    parser = argparse.ArgumentParser(
+        prog="spec_lint.py",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description="Check a fast-spec folder (notes.md, product.md, design.md).",
+        epilog=(
+            "Output: file:line: CODE message, then a fix hint. Exit 0 when clean, 1 when any check fails,\n"
+            "2 on a usage error (no folder, or a file is missing: SL001).\n\nCodes:\n" + table
+        ),
+    )
+    parser.add_argument("folder", type=Path, help="the spec folder, for example specs/rate-limit")
+    parser.add_argument("--version", action="version", version=f"spec_lint {VERSION}")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    folder: Path = args.folder
+    if not folder.is_dir():
+        print(f"{folder}: not a folder", file=sys.stderr)
+        return 2
+    errors, summary = lint(folder)
+    if errors and all(e.code == "SL001" for e in errors):
+        for error in errors:
+            print(error.render(), file=sys.stderr)
+        return 2
+    if errors:
+        for error in errors:
+            print(error.render())
+        print(f"{len(errors)} error(s)")
+        return 1
+    print(summary)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,15 @@
+{
+  "name": "fast-spec",
+  "description": "fast-spec: turn an idea into a product spec and a design spec that any agent can code from and a checker can be built from.",
+  "owner": { "name": "ankitkpandey1" },
+  "plugins": [
+    {
+      "name": "fast-spec",
+      "source": "./",
+      "description": "Skill that checks an idea, reads the code, researches the web, interviews you, and writes notes, a product spec and a design spec.",
+      "version": "0.1.0",
+      "license": "Apache-2.0",
+      "homepage": "https://github.com/ankitkpandey1/fast-spec"
+    }
+  ]
+}

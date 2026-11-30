@@ -1,0 +1,210 @@
+# fast-spec: turn an idea into a spec that any agent can code from
+
+[![Licence](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](skills/fast-spec/scripts/spec_lint.py)
+
+**An agent skill that interviews you.** Give it an idea. It checks the idea, reads your code,
+searches the web when it needs outside facts, and saves what it found as notes. Then it asks you
+questions, each with the full context, a way to decide and a recommendation. It writes a product
+spec first, then a design spec, and checks both.
+
+- **Recon before questions.** It reads the code and the web first. It never asks what it can
+  look up.
+- **Every question has one shape.** Problem, question, how to decide, options, recommendation.
+  The recommendation cites the notes it rests on.
+- **Two phases.** Product spec: your intent only. Design spec: approach, interfaces, edge cases,
+  limits, and how each requirement will be checked.
+- **Built to be checked.** Every requirement maps to a named check with setup, action and
+  expected result. A script lints the spec, and a fresh agent tries to outline the checker from
+  the spec alone and lists what it had to guess.
+- **Sized to the idea.** A small idea gets 3 questions per phase and a short spec.
+- **Plain files.** Markdown in your repository. Anyone can build from them. No lock-in, no
+  service, no model beyond your own agent.
+
+## Install
+
+macOS and Linux:
+
+    curl -LsSf https://raw.githubusercontent.com/ankitkpandey1/fast-spec/main/install.sh | sh
+
+That copies the skill to `~/.claude/skills/fast-spec`. Options: `--dir PATH` to choose the
+folder, `--project` to install into `./.claude/skills/fast-spec`, `-h` for help. From a clone,
+`sh install.sh` does the same with the local files.
+
+In Claude Code you can use the plugin instead:
+
+    /plugin marketplace add ankitkpandey1/fast-spec
+    /plugin install fast-spec@fast-spec
+
+Or copy the folder `skills/fast-spec` into your agent's skills directory by hand.
+
+It needs only Python 3.10 or newer, for the lint script. No packages to install.
+
+## Quick start
+
+Open your agent in the repository you want to change and say:
+
+    fast-spec add a rate limit per API key
+
+The agent sizes the idea, reads the code, saves notes, and starts asking. When the product spec
+is written it shows you a summary and waits for your approval before it starts on the design.
+At the end you have three files in `specs/<slug>/` and the lint has passed.
+
+To check a spec by hand:
+
+    python3 ~/.claude/skills/fast-spec/scripts/spec_lint.py specs/rate-limit
+
+## Why
+
+Agents code from what you tell them. A one-line idea leaves a hundred small choices to the
+agent, and each wrong guess costs a review. Long specs written by an agent alone are worse: they
+are slow to read, and they hide guesses behind confident prose.
+
+fast-spec moves the guesses to the front. It reads what it can, asks only what a different answer
+would change, and writes down each answer in your words. The second phase settles the design
+choices a checker needs: exact names, limits, failure behaviour, and what "done" looks like as
+something you can observe.
+
+## What you get
+
+Three files in your repository.
+
+**`notes.md`**: what the agent found, with a source for every note.
+
+    ### N-002 Redis is already a dependency and is shared by all API workers
+    Source: src/api/cache.py:12
+    Kind: code
+
+**`product.md`**: your intent. Problem, Users, Goals, Non-goals, Requirements, Assumptions,
+Decisions log, Open questions.
+
+    ### R-001 Over-limit requests are rejected
+    When a key has used its limit in the current window, the next request with that key gets
+    HTTP 429 and a `Retry-After` header with the wait in whole seconds (N-003).
+
+**`design.md`**: how it will be built and how each requirement will be checked. Approach,
+Decisions, Interfaces, Edge cases, Checks, Build order, Open questions.
+
+    ### D-002 Fail open when Redis is down
+    Chosen: If Redis raises an error, the request is allowed and an error is logged.
+    Rejected: Fail closed (return 503), because a cache outage would take the whole API down.
+    Evidence: N-002; the limiter protects fairness, not security.
+    Revisit when: The limit is used to protect a paid quota.
+
+    ### C-001 Request over the limit gets 429
+    Covers: R-001
+    Kind: test
+    Setup: A key with an override of 3. Redis is empty.
+    Action: Send 4 requests with that key within one second.
+    Expected: Requests 1 to 3 return 200. Request 4 returns 429 with a `Retry-After` header
+      that is an integer between 1 and 60.
+
+A complete small example (rate limit per API key) is in
+[`examples/rate-limit/`](https://github.com/ankitkpandey1/fast-spec/tree/main/examples/rate-limit). It passes the lint.
+
+**A question looks like this.**
+
+> **Problem.** The limiter keeps its counts in Redis (N-002). If Redis is down, it cannot count.
+>
+> **Question.** What should a request do when the count cannot be read?
+>
+> **How to decide.** Is the limit there for fairness, or to protect something that costs money?
+>
+> **Options.**
+> 1. Allow the request and log an error. An outage does not take the API down. A noisy client is
+>    not limited during the outage.
+> 2. Reject with 503. The limit always holds. An outage takes the whole API down.
+>
+> **Recommendation.** Option 1, because you said the goal is fairness between clients (N-004).
+
+## How it runs
+
+| Step | What happens |
+|---|---|
+| 0 | Size the idea: small, medium or large. Size sets the question budget (3, 6, 10 per phase) and the length of the spec. |
+| 1 | Recon: read the code, search the web if the idea needs outside facts, save notes with sources. |
+| 2 | Product interview: who, the problem, the wanted behaviour, non-goals, how we know it is done. |
+| 3 | Write `product.md`. You approve it. |
+| 4 | Design interview: approach, interfaces, failure and edge behaviour, limits, how each requirement is checked. |
+| 5 | Write `design.md`. |
+| 6 | Gate: `spec_lint.py` passes, and a fresh agent that reads only the two specs reports no guesses about how to build the checker. |
+| 7 | Hand off: the three paths and a five-line summary. It never writes product code. |
+
+What the lint checks: the sections and their order, ids that are used but not defined, a
+requirement with no check, a check with no Covers, Kind, Setup, Action or Expected, a decision
+with no Evidence or no Rejected, a note with no Source, leftover placeholders, and Open
+questions that is not `None`. `spec_lint.py --help` lists every code.
+
+## Use it from an agent
+
+- **Claude Code.** Install with the one-line command or the plugin above, then say
+  `fast-spec <your idea>`, "spec this idea" or "write a spec".
+- **Any other agent that reads Agent Skills.** Copy `skills/fast-spec` into its skills directory
+  and ask for a spec in the same words.
+- **Question tool.** The skill uses the host's question tool if it has one. Otherwise it asks in
+  plain text and stops until you answer.
+- **Sub-agents.** If the host can start them, recon, web research and the checker dry run go to
+  them. If not, the agent does them in the main session.
+
+The skill is text. It does not need the lint script to run, but the finish gate uses it.
+
+## How it compares
+
+Taken from each tool's own documentation as read in a 2026 survey. These tools change, so check
+their pages. Several are broader than fast-spec: they also plan tasks and drive the build.
+fast-spec stops at the spec.
+
+| Tool | How it asks | Files | Checking |
+|---|---|---|---|
+| fast-spec | Recon first, then one issue per question with context, how to decide, options and a recommendation tied to notes. Budget set by size. | notes, product spec, design spec | Every requirement mapped to a named check. Script lint. A fresh agent outlines the checker and lists its guesses. |
+| [spec-kit](https://github.com/github/spec-kit) | A clarify step asks up to 5 questions, one at a time, each with a recommended option. Skips questions that would not change the build. | spec, plan, research, data model, tasks and more | Checklists as "unit tests" for the spec. A read-only analyze step reports duplication, ambiguity and coverage gaps. |
+| [Kiro](https://kiro.dev/docs/specs/) | No structured interview. You describe the feature, then review and comment on each document. | requirements, design, tasks | Not covered here. |
+| [superpowers brainstorming](https://github.com/obra/superpowers) | Reads the code first. One question at a time, only if the answer changes what is built. | one design doc, then a plan | A fresh agent reads the doc and its questions are sorted into answered, the agent's call, or the human's. |
+| [OpenSpec](https://github.com/Fission-AI/OpenSpec) | Only its explore step asks questions. No count or format is documented. | proposal, specs, design, tasks | Requirements use WHEN and THEN scenarios. |
+
+A write-up of the spec-kit and Kiro workflows
+([Fowler and Böckeler](https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html))
+found them verbose for small changes. fast-spec sizes the spec to the idea for that reason.
+
+## FAQ
+
+**Does my code leave my machine?** fast-spec itself sends nothing anywhere: it is text for your
+agent, plus a lint script that reads three local files. Your agent talks to its own model, as
+usual. If the agent searches the web, the skill tells it to keep private names, paths and
+secrets out of the queries.
+
+**Does it write code?** No. It stops after the spec. Start a fresh session and give the agent
+`specs/<slug>/` to build from.
+
+**What if my idea is small?** The agent sizes it. A small idea gets up to 3 questions per phase,
+at most 5 requirements and 3 decisions.
+
+**What if I do not want to be asked?** Say so. The agent states each call as an assumption
+instead, and lists them in the hand-off. The spec gets weaker where it guesses.
+
+**What does the lint not check?** Whether the spec is right. It checks the shape and that every
+id points at something. The dry run in step 6 is what finds guesses a checker would need.
+
+**Which agents does it work in?** Claude Code is the tested route. The skill is plain Markdown
+in the Agent Skills layout, so other agents that read it can use it.
+
+**How do I remove it?** Delete the folder `~/.claude/skills/fast-spec`, or run
+`/plugin uninstall fast-spec@fast-spec`.
+
+## Feedback
+
+Problems with the skill (a confusing question, a spec too long or too thin, a wrong lint result,
+an idea) go to
+[GitHub issues](https://github.com/ankitkpandey1/fast-spec/issues/new/choose). Leave out your
+idea, code, paths, names and URLs. Security problems never go in a public issue: see
+[`SECURITY.md`](https://github.com/ankitkpandey1/fast-spec/blob/main/SECURITY.md).
+
+## Contributing
+
+Read [`CONTRIBUTING.md`](https://github.com/ankitkpandey1/fast-spec/blob/main/CONTRIBUTING.md).
+Agents working on this repository read
+[`AGENTS.md`](https://github.com/ankitkpandey1/fast-spec/blob/main/AGENTS.md).
+
+## Licence
+
+Apache-2.0. See [`LICENSE`](https://github.com/ankitkpandey1/fast-spec/blob/main/LICENSE).

@@ -1,0 +1,10 @@
+{
+  "name": "fast-spec",
+  "version": "0.1.0",
+  "description": "Turns an idea into a product spec and a design spec. The skill reads the code, researches the web, saves notes, asks you questions with a recommendation, and writes specs a checker can be built from.",
+  "author": { "name": "ankitkpandey1" },
+  "homepage": "https://github.com/ankitkpandey1/fast-spec",
+  "repository": "https://github.com/ankitkpandey1/fast-spec",
+  "license": "Apache-2.0",
+  "keywords": ["spec", "specification", "requirements", "design-doc", "interview", "ai-coding", "agent-skill"]
+}

@@ -1,0 +1,43 @@
+name: Bug report
+description: The skill, the lint script or the installer does something it should not, with steps anyone can repeat.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use a small example you wrote. Do not paste private code, names or URLs. Security
+        problems: use SECURITY.md, not this form.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to repeat
+      description: The exact command (for example `python3 spec_lint.py specs/x` or `sh install.sh`), or the idea you gave the agent.
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and agent
+      description: The skill version (metadata.version in SKILL.md) and the agent you used, for example Claude Code.
+    validations:
+      required: true
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: Privacy
+      options:
+        - label: This issue contains no private code, names or URLs
+          required: true

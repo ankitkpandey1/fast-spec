@@ -1,0 +1,66 @@
+name: Feedback about fast-spec
+description: A confusing question, a spec that was too long or too thin, a lint rule that was wrong, or an idea. For people and for AI agents writing for a person.
+title: "feedback: "
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form is for the skill itself. Do not paste your idea, code, file paths, names or
+        URLs. Describe the shape instead, for example "a question had four options and no
+        recommendation". Security problems: use SECURITY.md, not this form.
+  - type: textarea
+    id: trying
+    attributes:
+      label: What were you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of feedback is it?
+      options:
+        - A question that was unclear
+        - Too many or too few questions
+        - Spec too long or too thin
+        - Wrong lint result
+        - Idea
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size of the idea
+      options:
+        - small
+        - medium
+        - large
+  - type: dropdown
+    id: author
+    attributes:
+      label: Who is writing this?
+      options:
+        - A person
+        - An AI agent on a person's behalf
+    validations:
+      required: true
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: Privacy
+      options:
+        - label: This issue contains no private code, names or URLs
+          required: true
