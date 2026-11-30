@@ -51,7 +51,8 @@ code.
 Start: derive a short kebab-case `<slug>` from the idea and print it. The user may rename it. If `specs/<slug>/` exists, read it and continue from its
 open holes. A hole closed by a note, by the user or by an agent call stays as it is and is not
 asked again, unless the user reopens it. A
-hole closed as assumed counts as open: ask it and replace its `Closed by` line with the answer.
+hole closed as assumed counts as open: ask it and replace its `Closed by` line and its copied assumption with the answer. The count line of a
+second run counts only open and new holes.
 
 **1. Recon, before any question.** Read the code the idea touches. Search the web only when the
 idea depends on an outside fact: a library, an API, a standard, how others solved it. Save every
@@ -103,8 +104,8 @@ result.
   web, then the user. Fix the spec and repeat with a new fresh agent until the reply is
   "No guesses".
 - If closing a dry-run hole changes a requirement, get the user's approval of it again.
-- Finish only when lint passes, the dry run reports no guesses, and Open questions is `None` in
-  both files.
+- Finish only when the dry run reports no guesses and `spec_lint.py --final specs/<slug>` exits
+  0. `--final` also requires the `lint` and `dry run` trajectory entries.
 
 **6. Hand off.** Print the paths of the two spec files and of `sources/`, and a short summary: what the idea is, the number of
 holes and how each kind was closed, the number of requirements and decisions, every agent call

@@ -16,6 +16,8 @@ All notable changes are listed here. The format follows
 ### Added
 - `sources/inputs.md`: every message from the user, word for word (`U-001` is the idea).
 - `sources/trajectory.md`: one entry per step of the run.
+- `spec_lint.py --final`, the last command of the gate: it also requires a `lint` and a
+  `dry run` trajectory entry.
 - Lint codes SL026 to SL030. A hole closed by the user must quote words that are in
   `inputs.md`.
 

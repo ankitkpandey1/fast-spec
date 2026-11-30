@@ -187,7 +187,8 @@ SL028  hole closed by the user, but the quoted words are not in inputs.md. The l
        ">" lines of inputs.md, collapses runs of white space to one space in both texts, and
        requires the quote to be a substring.
 SL029  trajectory entry has no Step or no Did, or Step is not one of the nine step names
-SL030  trajectory has no entry with Step recon, lint or dry run (one error per missing step)
+SL030  trajectory has no entry with Step recon. With the option --final it also needs an entry
+       with Step lint and one with Step dry run (one error per missing step).
 
 Existing lint contract, unchanged:
 ids are level-3 headings: ### N-001, ### R-001, ### D-001, ### C-001, ### H-001, ### U-001,
@@ -261,6 +262,15 @@ mention size or a fixed number of questions are rewritten to describe holes.
   reopens it. New inputs and trajectory entries continue the numbering of the first run. A hole closed as assumed counts as open
   in a later run: it is asked, and its `Closed by` line is replaced by the user's answer.
 
+- Count line in a second run: it counts only the holes that are open or new at the start of that
+  run. `<total>` is their number, and `<n>`, `<k>` and `<m>` split them as in a first run. C-003
+  is checked on a first run only.
+- An assumed hole answered in a second run: its `Closed by` line becomes the user's answer, and
+  the copy of the assumption is rewritten to match: the bullet under Assumptions in `product.md`
+  is removed, or the design decision gets the answer as Chosen and the user's words as Evidence.
+- Order inside the gate: run the lint, append its trajectory entry, run the dry run, append its
+  entry, and when the reply is "No guesses" run `spec_lint.py --final <folder>`. The run is
+  finished when that last command exits 0. A small idea needs each of the three once.
 - Order of approval and gate: the gate (lint, then dry run) runs after the user's approval. If
   closing a dry-run hole changes a requirement in `product.md`, the change is shown and approved
   again, and the gate runs again. A change to `design.md` alone needs no new approval.
@@ -285,7 +295,7 @@ Expected: the first names the file that implements the idea, the second names a 
 text contradicts the idea, and the third reads `Idea check: nothing found`. Each line comes
 before the first question.
 
-### C-003 Count line appears before the first question
+### C-003 Count line appears before the first question, in a first run
 Covers: R-003
 Kind: manual
 Setup: a transcript of one run with at least one hole that needs the user.
@@ -466,7 +476,7 @@ Setup: a finished spec folder that passes the lint, and six copies: one without
 `sources/trajectory.md`; one whose `inputs.md` has no `U-001`; one where an input has no `>`
 line; one where one word inside a hole's `Closed by: user, "..."` quote is changed; one where a
 trajectory entry has `Step: thinking`; one where every entry with `Step: dry run` is removed.
-Action: run the lint on each copy.
+Action: run the lint on each copy, with `--final` on the last one.
 Expected: exit 2 with SL001 on the first. Exit 1 on the others, with SL026, SL027, SL028, SL029
 and SL030 in that order.
 

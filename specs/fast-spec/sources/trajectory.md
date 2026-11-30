@@ -112,3 +112,25 @@ Step: dry run
 Did: Gave a new fresh agent the edited files.
 Result: 3 guesses about how the lint reads a line. Recorded as H-044 to H-046 and closed from the
   lint code. design.md now says the lint script defines any reading it does not spell out.
+
+### T-021 Dry run, round 7
+Step: dry run
+Did: Gave a new fresh agent the edited files.
+Result: 2 guesses about a second run on an existing folder. Recorded as H-047 and H-048 and
+  closed by agent calls. Two edge cases were added to design.md.
+
+### T-022 Dry run, round 8
+Step: dry run
+Did: Gave a new fresh agent the edited files.
+Result: 1 guess: the first lint run could not pass, because the lint required its own trajectory
+  entry. Recorded as H-049. The lint got the option --final, and design.md states the gate order.
+
+### T-023 Dry run, round 9
+Step: dry run
+Did: Gave a new fresh agent the edited files.
+Result: The reply was "No guesses".
+
+### T-024 Final lint
+Step: lint
+Did: Ran spec_lint.py --final on the folder.
+Result: Exit 0.

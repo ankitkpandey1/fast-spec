@@ -33,7 +33,7 @@ In reply to: <the question or summary it answers>
 ## sources/trajectory.md
 
 One entry per step, appended when the step ends. Never edit an entry. A finished run has at
-least one entry each with Step `recon`, `lint` and `dry run`.
+least one entry each with Step `recon`, `lint` and `dry run`; `spec_lint.py --final` checks it.
 
 ````markdown
 # Trajectory: <slug>

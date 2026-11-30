@@ -33,7 +33,7 @@ CODES: dict[str, tuple[str, str]] = {
     ),
     "SL030": (
         "trajectory has no entry for a required step",
-        "a finished run has at least one entry each for: recon, lint, dry run",
+        "add an entry for recon; with --final also one each for lint and dry run",
     ),
     "SL002": ("missing section", "add the section heading at level 2, in the order the template gives"),
     "SL003": ("section out of order", "move the section to its place in the template order"),
@@ -99,7 +99,8 @@ CHECK_KINDS = {"test", "property", "manual"}
 NOTE_KINDS = {"code", "web", "user"}
 HOLE_PHASES = {"product", "design"}
 STEPS = {"recon", "holes", "question", "answer", "write", "approval", "lint", "dry run", "hand-off"}
-REQUIRED_STEPS = ("recon", "lint", "dry run")
+REQUIRED_STEPS = ("recon",)
+FINAL_STEPS = ("recon", "lint", "dry run")
 USER_QUOTE = re.compile(r'^user,\s*"(.*)"\s*$')
 NAMES = ("sources/notes.md", "sources/inputs.md", "sources/trajectory.md", "product.md", "design.md")
 RAISED_BY = re.compile(r"^(recon|dry run|contradiction|answer to H-\d{3,})$")
@@ -326,7 +327,7 @@ def check_inputs(doc: Doc) -> tuple[list[Error], str]:
     return errors, squash(" ".join(said))
 
 
-def check_trajectory(doc: Doc) -> list[Error]:
+def check_trajectory(doc: Doc, final: bool) -> list[Error]:
     entries = parse_entries(doc, "T")
     errors = check_duplicates(doc, entries)
     seen: set[str] = set()
@@ -335,7 +336,7 @@ def check_trajectory(doc: Doc) -> list[Error]:
         seen.add(step)
         if step not in STEPS or not entry.fields.get("Did", Field("", 0)).value:
             errors.append(Error(doc.path, entry.line, "SL029", entry.ident))
-    for step in REQUIRED_STEPS:
+    for step in FINAL_STEPS if final else REQUIRED_STEPS:
         if step not in seen:
             errors.append(Error(doc.path, 1, "SL030", step))
     return errors
@@ -452,7 +453,7 @@ def check_check(doc: Doc, entry: Entry, covered: set[str]) -> list[Error]:
     return errors
 
 
-def lint(folder: Path) -> tuple[list[Error], str]:
+def lint(folder: Path, final: bool = False) -> tuple[list[Error], str]:
     names = NAMES
     missing = [Error(str(folder / n), 1, "SL001") for n in names if not (folder / n).is_file()]
     if missing:
@@ -464,7 +465,7 @@ def lint(folder: Path) -> tuple[list[Error], str]:
     hole_errors, holes = check_holes(notes_doc, note_ids)
     input_errors, said = check_inputs(docs["sources/inputs.md"])
     hole_errors += check_user_quotes(notes_doc, holes, said)
-    source_errors = input_errors + check_trajectory(docs["sources/trajectory.md"])
+    source_errors = input_errors + check_trajectory(docs["sources/trajectory.md"], final)
     product_errors, reqs = check_product(docs["product.md"], note_ids)
     design_errors, design = check_design(docs["design.md"], note_ids, reqs)
     for error in design_errors:
@@ -493,6 +494,11 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument("folder", type=Path, help="the spec folder, for example specs/rate-limit")
+    parser.add_argument(
+        "--final",
+        action="store_true",
+        help="last run of the gate: the trajectory must also have a lint and a dry run entry",
+    )
     parser.add_argument("--version", action="version", version=f"spec_lint {VERSION}")
     return parser
 
@@ -503,7 +509,7 @@ def main(argv: list[str] | None = None) -> int:
     if not folder.is_dir():
         print(f"{folder}: not a folder", file=sys.stderr)
         return 2
-    errors, summary = lint(folder)
+    errors, summary = lint(folder, args.final)
     if errors and all(e.code == "SL001" for e in errors):
         for error in errors:
             print(error.render(), file=sys.stderr)

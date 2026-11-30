@@ -385,3 +385,21 @@ Phase: design
 Raised by: dry run
 Tried: code: skills/fast-spec/scripts/spec_lint.py WEB_RESEARCH; web: none, the answer is in the lint script
 Closed by: note N-009
+
+### H-047 What the count line counts in a second run
+Phase: design
+Raised by: dry run
+Tried: code: skills/fast-spec/SKILL.md defined the count line for a first run only; web: none, the answer is a choice inside this spec, not an outside fact
+Closed by: agent, it counts only the holes open or new at the start of that run. If wrong: the printed numbers differ in a second run; one sentence in SKILL.md changes.
+
+### H-048 What happens to the copied assumption when an assumed hole is answered later
+Phase: design
+Raised by: dry run
+Tried: code: skills/fast-spec/SKILL.md said only that the Closed by line is replaced; web: none, the answer is a choice inside this spec, not an outside fact
+Closed by: agent, the copy in the spec is rewritten to match the answer. If wrong: a stale assumption stays in the spec until someone removes it by hand.
+
+### H-049 How the first lint run can pass when the trajectory has no lint entry yet
+Phase: design
+Raised by: dry run
+Tried: code: skills/fast-spec/scripts/spec_lint.py required recon, lint and dry run entries on every run; web: none, the answer is a choice inside this spec, not an outside fact
+Closed by: agent, only recon is required by default and a last run with --final requires all three. If wrong: the gate order changes; one option in the lint and one line in SKILL.md change.
