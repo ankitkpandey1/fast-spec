@@ -337,3 +337,13 @@ Step: dry run
 Did: Gave a new fresh agent the changed product.md and design.md.
 Result: 1 guess, about which runs C-004 applies to. Recorded as H-051 and closed by an agent
   call.
+
+### T-036 Dry run, round 11
+Step: dry run
+Did: Gave a new fresh agent the edited files.
+Result: The reply was "No guesses".
+
+### T-037 Final lint
+Step: lint
+Did: Ran spec_lint.py --final on the folder.
+Result: Exit 0.
