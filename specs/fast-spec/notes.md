@@ -18,14 +18,14 @@ Kind: user
 "and all" covers.
 
 ### N-003 The current skill uses a fixed table for question budget and spec length
-Source: skills/fast-spec/SKILL.md:37
+Source: skills/fast-spec/SKILL.md:37 at commit c4177c0
 Kind: code
 Step 0 picks small, medium or large. The table at lines 42 to 44 fixes 3, 6 or 10 questions per
 phase and caps requirements and decisions. Line 46 says leftover doubts become assumptions when
 the budget is spent. This is the part N-002 rejects.
 
 ### N-004 The current skill already has a rule for when a question is worth asking
-Source: skills/fast-spec/SKILL.md:21
+Source: skills/fast-spec/SKILL.md:21 at commit c4177c0
 Kind: code
 Rule 3: ask only if a different answer would change what is built or how it is checked. A stop
 rule can be built from this rule alone, with no fixed number.
@@ -57,7 +57,7 @@ many files that were tedious to review. Spec size that does not follow task size
 reported failure.
 
 ### N-009 The current gate is a lint plus a checker dry run
-Source: skills/fast-spec/SKILL.md:71
+Source: skills/fast-spec/SKILL.md:71 at commit c4177c0
 Kind: code
 The lint has 16 error codes. The dry run at line 73 gives only the two spec files to a fresh
 agent and asks what it had to guess. The run ends only when lint passes, the dry run lists no
@@ -73,7 +73,7 @@ anyone can build or use"
 Source: AskUserQuestion tool schema in the session that ran this spec
 Kind: code
 Batches are limited by the host. The skill already says "up to the host's limit" at
-skills/fast-spec/SKILL.md:25.
+skills/fast-spec/SKILL.md:25 at commit c4177c0.
 
 ### N-012 The user ruled out tests and CI for this repository
 Source: user, build session

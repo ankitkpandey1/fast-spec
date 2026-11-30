@@ -34,7 +34,7 @@ This skill never writes product code.
 
 ## Flow
 
-Start: pick a short kebab-case `<slug>`. If `specs/<slug>/` exists, read it and continue from its
+Start: derive a short kebab-case `<slug>` from the idea and print it. The user may rename it. If `specs/<slug>/` exists, read it and continue from its
 open holes. A hole closed by a note or by the user stays as it is and is not asked again. A
 hole closed as assumed counts as open: ask it and replace its `Closed by` line with the answer.
 
@@ -43,7 +43,8 @@ idea depends on an outside fact: a library, an API, a standard, how others solve
 finding as a note `N-001`, `N-002`, ... in `notes.md` with its `Source:` and `Kind:`. Write
 `Web research: yes` or `Web research: no, <reason>` under the idea line. If the host has
 sub-agents, hand recon and research to them and ask for notes in that format. Stop reading when
-new notes stop closing holes.
+new notes stop closing holes. If the repository is empty, still write one `user` note that
+quotes the idea and one `code` note that says the repository is empty.
 
 **2. List the holes.** Write every hole under `## Holes` in `notes.md` as `H-001`, `H-002`, ...
 with Phase (`product` or `design`), `Raised by: recon`, what you tried in code and on the web,
@@ -67,6 +68,8 @@ behaviour, limits, and how each requirement will be checked.
   on it first.
 - An answer that contradicts a note or an earlier answer adds a hole with
   `Raised by: contradiction` whose title names both sides. Only the user closes it.
+- If an answer changes `product.md` after the user approved it, show the change and get
+  approval again.
 - The interview ends when every hole is closed.
 
 **4. Write `product.md` and `design.md`.** No cap and no minimum on length. A section with
@@ -95,7 +98,9 @@ assumption. Stop. Do not start coding.
 
 When the user says "enough", stop asking. Close each open hole as
 `Closed by: assumed, <your call>. If wrong: <what breaks>.` Copy that sentence to Assumptions in
-`product.md` (product holes) or into a decision in `design.md` (design holes). Ask for no
+`product.md` (product holes). A design hole becomes a full decision in `design.md`: Chosen is
+your call, Rejected is the other reading, Evidence is `user stopped early, H-00n`, Revisit when
+is `the user answers H-00n`, and the `If wrong:` clause is repeated word for word. Ask for no
 approval. The gate still runs: a dry-run guess that code and web cannot close is also closed as
 assumed. List every assumption in the hand-off.
 

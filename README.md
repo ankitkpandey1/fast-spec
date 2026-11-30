@@ -71,11 +71,19 @@ something you can observe.
 
 Three files in your repository.
 
-**`notes.md`**: what the agent found, with a source for every note.
+**`notes.md`**: what the agent found, with a source for every note, and every hole in the idea
+with what was tried and how it was closed.
 
     ### N-002 Redis is already a dependency and is shared by all API workers
     Source: src/api/cache.py:12
     Kind: code
+
+    ### H-002 What the default limit is
+    Phase: product
+    Raised by: recon
+    Tried: code: searched src/api for an existing limit or config key, none found; web: none, the
+      right number depends on this product's traffic
+    Closed by: user, "100 per minute is fine to start."
 
 **`product.md`**: your intent. Problem, Users, Goals, Non-goals, Requirements, Assumptions,
 Decisions log, Open questions.
@@ -179,14 +187,16 @@ secrets out of the queries.
 **Does it write code?** No. It stops after the spec. Start a fresh session and give the agent
 `specs/<slug>/` to build from.
 
-**What if my idea is small?** Then it has few holes. You get one short question round, a short
-spec, and a dry run that passes on the first try.
+**What if my idea is small?** Then it has few holes. You get one short question round and a short
+spec.
 
-**What if I do not want to be asked?** Say so. The agent states each call as an assumption
-instead, and lists them in the hand-off. The spec gets weaker where it guesses.
+**What if I do not want to be asked?** Say "enough" at any time. The agent closes each open hole
+as an assumption that says what breaks if it is wrong, and lists them in the hand-off. The spec
+gets weaker where it guesses.
 
 **What does the lint not check?** Whether the spec is right. It checks the shape and that every
-id points at something. The dry run in step 6 is what finds guesses a checker would need.
+id points at something. It checks that each hole has a record of what was tried, not that the
+search really happened. The dry run in step 5 is what finds guesses a checker would need.
 
 **Which agents does it work in?** Claude Code is the tested route. The skill is plain Markdown
 in the Agent Skills layout, so other agents that read it can use it.
