@@ -41,13 +41,13 @@ body:
     validations:
       required: true
   - type: dropdown
-    id: size
+    id: questions
     attributes:
-      label: Size of the idea
+      label: How many questions did it ask?
       options:
-        - small
-        - medium
-        - large
+        - 0 to 4
+        - 5 to 10
+        - More than 10
   - type: dropdown
     id: author
     attributes:

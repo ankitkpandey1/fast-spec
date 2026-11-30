@@ -183,8 +183,7 @@ fast-spec stops at the spec.
 | [superpowers brainstorming](https://github.com/obra/superpowers) | Reads the code first. One question at a time, only if the answer changes what is built. | one design doc, then a plan | A fresh agent reads the doc and its questions are sorted into answered, the agent's call, or the human's. |
 | [OpenSpec](https://github.com/Fission-AI/OpenSpec) | Only its explore step asks questions. No count or format is documented. | proposal, specs, design, tasks | Requirements use WHEN and THEN scenarios. |
 
-A write-up of the spec-kit and Kiro workflows
-([Fowler and Böckeler](https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html))
+A [write-up of the spec-kit and Kiro workflows](https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html)
 found them verbose for small changes. fast-spec lets the holes in the idea set the length for that reason.
 
 ## FAQ

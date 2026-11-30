@@ -64,7 +64,7 @@ quotes the idea and one `code` note that says the repository is empty.
 
 **2. List the holes.** Write every hole under `## Holes` in `notes.md` as `H-001`, `H-002`, ...
 with Phase (`product` or `design`), `Raised by: recon`, what you tried in code and on the web,
-and `Closed by` for those a note already closes. Then print, before any question:
+and `Closed by`: the note that closes it, or `open` for now. Then print, before any question:
 - one line `Idea check: exists in <file>`, `Idea check: contradicted by N-00n` or
   `Idea check: nothing found`;
 - the title of each hole that needs the user, one per line;
@@ -138,7 +138,7 @@ Read `references/templates.md` before you write any file. The lint enforces it. 
 - A hole has four fields: `Phase`, `Raised by`, `Tried` (`code: ...; web: ...`, each part either
   what was searched or `none, <reason>`) and `Closed by` (`note N-00n`, `user, "<words>"`,
   `agent, <call>. If wrong: <what breaks>.` or, after an early stop, `assumed, <call>. If wrong:
-  <what breaks>.`).
+  <what breaks>.`; `open` only while the run is going).
 - `product.md` sections, in order: Problem, Users, Goals, Non-goals, Requirements, Assumptions,
   Decisions log, Open questions.
 - `design.md` sections, in order: Approach, Decisions, Interfaces, Edge cases, Checks, Build
