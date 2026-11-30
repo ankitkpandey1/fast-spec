@@ -57,12 +57,14 @@ Options:
   1. <option, as shown, with what follows from it>
   2. <option>
 Recommendation: <as shown>
-Result: <the U id of the answer, once it is recorded in the next answer entry>
+Result: asked
 ````
 
 A `question` entry holds exactly one question and all five parts, word for word as the user saw
-them. Write it when you ask, before the answer comes. An approval request may carry the same
-parts but does not have to.
+them. Write it when you ask, before the answer comes, and do not go back to it: the `answer`
+entry that follows names the question's `T` id and the `U` id of the reply. An approval request
+may carry the same parts but does not have to. Write an `approval` entry after the user's reply;
+its Result names the `U` id.
 
 ## sources/notes.md
 
@@ -98,6 +100,12 @@ Hole rules:
   copied from `inputs.md`; the lint checks that they are there. `agent` is the agent's own call
   on a hole that is cheap to undo. `assumed` is used only after the user stops early. Both always
   carry `If wrong:`.
+- A hole that is listed but not yet closed has `Closed by: open`. Replace `open` when the hole
+  is closed; that is not an edit of a closed hole. The lint rejects `open`, so none may be left
+  at the gate.
+- An `agent` call is written into the spec as a requirement, a decision or an edge case, not
+  under Assumptions. Assumptions holds calls that had no hole and, after an early stop, the
+  assumed holes.
 - If the run has no holes, the `## Holes` section holds the single word `None`.
 - Do not edit a closed hole in a later run. New holes get the next free id.
 
@@ -134,6 +142,9 @@ None
 ````
 
 A requirement says what a person or a test can see. It does not say how it is built.
+
+The id at the end of a Decisions log line is a note the question rested on, or a `user` note
+that quotes the answer. One `user` note may hold several answers.
 
 ## design.md
 

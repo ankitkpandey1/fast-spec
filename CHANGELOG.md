@@ -22,6 +22,12 @@ All notable changes are listed here. The format follows
 - Lint codes SL026 to SL030. A hole closed by the user must quote words that are in
   `inputs.md`.
 
+### Clarified
+- After a cold run by a fresh agent: an open hole is written `Closed by: open`; a question
+  entry has `Result: asked` and the answer entry names it; an agent call goes into the spec, not
+  under Assumptions; any change to a requirement's text after approval is approved again; with
+  no question tool a round is one numbered message.
+
 ## [0.2.0]
 
 ### Changed

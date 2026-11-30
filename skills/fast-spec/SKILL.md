@@ -69,7 +69,7 @@ and `Closed by` for those a note already closes. Then print, before any question
   `Idea check: nothing found`;
 - the title of each hole that needs the user, one per line;
 - the count line: `Holes: <total>. Closed from code or web: <n>. My calls: <k>. Need you: <m>.
-  Say "enough" at any time to stop.` It counts the holes raised by recon.
+  Say "enough" at any time to stop.` Print it once. It counts only the holes raised by recon.
 
 **3. Interview.** Ask one question per hole that needs the user, in the question shape below.
 Product holes are about intent only: who, the problem, the wanted behaviour, non-goals, how we
@@ -103,7 +103,7 @@ result.
   Each guess becomes a hole with `Raised by: dry run` and is closed in the usual order: code,
   web, then the user. Fix the spec and repeat with a new fresh agent until the reply is
   "No guesses".
-- If closing a dry-run hole changes a requirement, get the user's approval of it again.
+- If closing a dry-run hole changes the text of a requirement at all, get approval of it again.
 - Finish only when the dry run reports no guesses and `spec_lint.py --final specs/<slug>` exits
   0. `--final` also requires the `lint` and `dry run` trajectory entries.
 

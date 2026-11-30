@@ -27,7 +27,7 @@ Options:
      request.
 Recommendation: Option 1. The notes show the key is known on every request and the owner is not
   (N-001).
-Result: Answered in U-002.
+Result: asked
 
 ### T-004 Asked what the default limit is
 Step: question
@@ -40,11 +40,11 @@ Options:
   1. 100 per minute. Above normal use for most clients; a noisy client is stopped quickly.
   2. 1000 per minute. Almost never hit; protects only against runaway loops.
 Recommendation: Option 1. My judgment, no note supports it.
-Result: Answered in U-003.
+Result: asked
 
 ### T-005 The user answered
 Step: answer
-Did: Recorded the answers and closed the two holes with the user's words.
+Did: Recorded the answers to T-003 and T-004 and closed the two holes with the user's words.
 Result: U-002 and U-003.
 
 ### T-006 Wrote the spec

@@ -17,6 +17,9 @@ Every question has five parts, in this order.
 Rules:
 - Short sentences. Gloss any term the user did not use first.
 - No internal ids except note ids.
+- With no question tool, put the questions of one round in one message, numbered, each in the
+  full shape, and stop until the user answers. The split of a question between message and
+  tool applies only when a tool is used.
 - One question closes exactly one hole. Never ask what a note answers: close that hole with the
   note instead.
 - Record the answer in the user's words in the Decisions log (product) or in the Evidence line of
