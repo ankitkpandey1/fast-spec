@@ -20,6 +20,8 @@ spec first, then a design spec, and checks both.
 - **Holes decide the length.** It lists the holes in the idea, closes what it can from code and
   the web, and asks you only the rest. No fixed number of questions. A small idea is short
   because it has few holes.
+- **Sources are kept.** Beside the spec it saves everything you said word for word, every step
+  of the run with each question whole, and the notes. A reader can see how the spec was reached.
 - **Plain files.** Markdown in your repository. Anyone can build from them. No lock-in, no
   service, no model beyond your own agent.
 
@@ -48,8 +50,9 @@ Open your agent in the repository you want to change and say:
 
     fast-spec add a rate limit per API key
 
-The agent sizes the idea, reads the code, saves notes, and starts asking. When the product spec
-is written it shows you a summary and waits for your approval before it starts on the design.
+The agent reads the code, saves notes, lists the holes in the idea and asks you about the ones
+it could not close itself. When the product spec is written it shows you a summary and waits
+for your approval before it starts on the design. A small idea gets one question round for both.
 At the end `specs/<slug>/` holds the spec and its sources, and the lint has passed.
 
 To check a spec by hand:
@@ -149,8 +152,9 @@ they are wrong, and the gate still runs.
 
 What the lint checks: the sections and their order, ids that are used but not defined, a
 requirement with no check, a check with no Covers, Kind, Setup, Action or Expected, a decision
-with no Evidence or no Rejected, a note with no Source, a hole with no record of what was tried or how it was closed, leftover
-placeholders, and Open questions that is not `None`. `spec_lint.py --help` lists every code.
+with no Evidence or no Rejected, a note with no Source, a hole with no record of what was tried or how it was closed, a user
+quote that is not in `inputs.md`, a trajectory with no recon, lint or dry run entry, a saved
+question with a part missing, leftover placeholders, and Open questions that is not `None`. `spec_lint.py --help` lists every code.
 
 ## Use it from an agent
 
@@ -173,7 +177,7 @@ fast-spec stops at the spec.
 
 | Tool | How it asks | Files | Checking |
 |---|---|---|---|
-| fast-spec | Recon first, then one issue per question with context, how to decide, options and a recommendation tied to notes. No fixed number of questions: the holes decide. | notes, product spec, design spec | Every requirement mapped to a named check. Script lint. A fresh agent outlines the checker and lists its guesses. |
+| fast-spec | Recon first, then one issue per question with context, how to decide, options and a recommendation tied to notes. No fixed number of questions: the holes decide. | product spec, design spec, and a sources folder: your inputs, the trajectory of the run, notes | Every requirement mapped to a named check. Script lint. A fresh agent outlines the checker and lists its guesses. |
 | [spec-kit](https://github.com/github/spec-kit) | A clarify step asks up to 5 questions, one at a time, each with a recommended option. Skips questions that would not change the build. | spec, plan, research, data model, tasks and more | Checklists as "unit tests" for the spec. A read-only analyze step reports duplication, ambiguity and coverage gaps. |
 | [Kiro](https://kiro.dev/docs/specs/) | No structured interview. You describe the feature, then review and comment on each document. | requirements, design, tasks | Not covered here. |
 | [superpowers brainstorming](https://github.com/obra/superpowers) | Reads the code first. One question at a time, only if the answer changes what is built. | one design doc, then a plan | A fresh agent reads the doc and its questions are sorted into answered, the agent's call, or the human's. |
