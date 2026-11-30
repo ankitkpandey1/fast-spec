@@ -94,6 +94,20 @@ Kind: user
 "this can be more intelligent, check code, check web, if they cant close it then only ask. this
 also means what if it doesnt do code recon or check web?"
 
+### N-015 The user allows the agent to close small holes that are cheap to undo
+Source: user, question after the dogfood run
+Kind: user
+Asked whether the agent may close a small hole itself when code and web cannot, the user chose
+"Yes, if cheap to undo". The option said such a hole is recorded with what breaks if wrong,
+listed in the hand-off and not asked again.
+
+### N-016 The user wants the run to keep its trajectory and sources
+Source: user, message during the dogfood run
+Kind: user
+The user said: "it must track trajectory so we have output spec and sources (which has all
+inputs from users, tracjector and notes)". The output is two groups: the spec, and the sources
+with the user's inputs, the path of the run and the notes.
+
 ## Holes
 
 ### H-001 What decides how many questions an interview has
@@ -130,13 +144,13 @@ Closed by: note N-014
 Phase: design
 Raised by: recon
 Tried: code: skills/fast-spec/SKILL.md has no stop phrase; web: none, the answer is a choice inside this spec, not an outside fact
-Closed by: assumed, the user may say "enough" at any time and the count line says so. If wrong: users who do not read the count line never learn they can stop.
+Closed by: agent, the user may say "enough" at any time and the count line says so. If wrong: users who do not read the count line never learn they can stop.
 
 ### H-007 How a leftover hole is written as an assumption
 Phase: design
 Raised by: recon
 Tried: code: skills/fast-spec/references/templates.md Assumptions is free text; web: none, the answer is a choice inside this spec, not an outside fact
-Closed by: assumed, the call followed by an If wrong clause. If wrong: builders cannot tell a risky assumption from a safe one.
+Closed by: agent, the call followed by an If wrong clause. If wrong: builders cannot tell a risky assumption from a safe one.
 
 ### H-008 What counts as a tiny idea
 Phase: design
@@ -172,19 +186,19 @@ Closed by: note N-014
 Phase: design
 Raised by: dry run
 Tried: code: product.md R-003, design.md D-003; web: none, the answer is a choice inside this spec, not an outside fact
-Closed by: assumed, titles of the holes that need the user are shown, then the count line. If wrong: the user sees a longer message before the first question.
+Closed by: agent, titles of the holes that need the user are shown, then the count line. If wrong: the user sees a longer message before the first question.
 
 ### H-014 Whether the stop sentence is printed when no hole needs the user
 Phase: design
 Raised by: dry run
 Tried: code: design.md D-003 and Edge cases; web: none, the answer is a choice inside this spec, not an outside fact
-Closed by: assumed, it is always printed. If wrong: a harmless extra sentence.
+Closed by: agent, it is always printed. If wrong: a harmless extra sentence.
 
 ### H-015 Which holes the three numbers of the count line count
 Phase: design
 Raised by: dry run
 Tried: code: design.md D-003, C-003; web: none, the answer is a choice inside this spec, not an outside fact
-Closed by: assumed, the holes raised by recon, split into closed by a note and the rest. If wrong: the count cannot be checked from notes.md.
+Closed by: agent, the holes raised by recon, split into closed by a note and the rest. If wrong: the count cannot be checked from notes.md.
 
 ### H-016 What the limit of one question round is in Claude Code and when the count is taken
 Phase: design
@@ -196,13 +210,13 @@ Closed by: note N-011
 Phase: design
 Raised by: dry run
 Tried: code: product.md R-013, R-014; web: none, the answer is a choice inside this spec, not an outside fact
-Closed by: assumed, the dry run still runs and a guess nobody can close becomes an assumption. If wrong: early-stop runs take longer than the user wants.
+Closed by: agent, the dry run still runs and a guess nobody can close becomes an assumption. If wrong: early-stop runs take longer than the user wants.
 
 ### H-018 Whether approval is asked after an early stop
 Phase: design
 Raised by: dry run
 Tried: code: product.md R-007, R-014; web: none, the answer is a choice inside this spec, not an outside fact
-Closed by: assumed, no approval is asked. If wrong: a spec the user never confirmed is handed off.
+Closed by: agent, no approval is asked. If wrong: a spec the user never confirmed is handed off.
 
 ### H-019 Whether holes closed by a note also need both Tried parts
 Phase: design
@@ -226,25 +240,25 @@ Closed by: note N-009
 Phase: design
 Raised by: dry run
 Tried: code: skills/fast-spec/SKILL.md step 1 says only to report a problem; web: none, the answer is a choice inside this spec, not an outside fact
-Closed by: assumed, it always prints one Idea check line. If wrong: one extra line per run.
+Closed by: agent, it always prints one Idea check line. If wrong: one extra line per run.
 
 ### H-023 Which note a question cites when the repository is empty
 Phase: design
 Raised by: dry run
 Tried: code: product.md R-006; web: none, the answer is a choice inside this spec, not an outside fact
-Closed by: assumed, a code note saying the repository is empty and a user note quoting the idea always exist. If wrong: the question shape check fails on empty repositories.
+Closed by: agent, a code note saying the repository is empty and a user note quoting the idea always exist. If wrong: the question shape check fails on empty repositories.
 
 ### H-024 Whether one question can close two holes
 Phase: design
 Raised by: dry run
 Tried: code: skills/fast-spec/SKILL.md rule 4 says one issue per question; web: none, the answer is a choice inside this spec, not an outside fact
-Closed by: assumed, one question closes exactly one hole and a follow-up is a new hole. If wrong: the question count check does not hold.
+Closed by: agent, one question closes exactly one hole and a follow-up is a new hole. If wrong: the question count check does not hold.
 
 ### H-025 Whether continuing an existing spec folder is a requirement
 Phase: design
 Raised by: dry run
 Tried: code: skills/fast-spec/SKILL.md start step already says to continue and not overwrite; web: none, the answer is a choice inside this spec, not an outside fact
-Closed by: assumed, yes, added as R-019 with its own check. If wrong: one requirement the user did not ask for.
+Closed by: agent, yes, added as R-019 with its own check. If wrong: one requirement the user did not ask for.
 
 ### H-026 What the placeholder rule of the lint matches
 Phase: design
@@ -256,13 +270,13 @@ Closed by: note N-009
 Phase: design
 Raised by: dry run
 Tried: code: skills/fast-spec/scripts/spec_lint.py TRIED_PARTS and WEB_RESEARCH accept any text; web: none, the answer is a choice inside this spec, not an outside fact
-Closed by: assumed, any non-empty text passes. If wrong: an agent can write an empty excuse and pass the lint.
+Closed by: agent, any non-empty text passes. If wrong: an agent can write an empty excuse and pass the lint.
 
 ### H-028 Whether the Web research line is compared with the web parts of holes
 Phase: design
 Raised by: dry run
 Tried: code: skills/fast-spec/scripts/spec_lint.py has no such comparison; web: none, the answer is a choice inside this spec, not an outside fact
-Closed by: assumed, no comparison; the line says whether any search was made. If wrong: the line and the holes can disagree unnoticed.
+Closed by: agent, no comparison; the line says whether any search was made. If wrong: the line and the holes can disagree unnoticed.
 
 ### H-029 What shape the lint requires of notes.md
 Phase: design
@@ -274,13 +288,13 @@ Closed by: note N-009
 Phase: design
 Raised by: dry run
 Tried: code: skills/fast-spec/SKILL.md gate step had no fixed reply; web: none, the answer is a choice inside this spec, not an outside fact
-Closed by: assumed, the prompt asks for the two words No guesses and the gate agent reads the reply. If wrong: a reply with small remarks is read as a pass.
+Closed by: agent, the prompt asks for the two words No guesses and the gate agent reads the reply. If wrong: a reply with small remarks is read as a pass.
 
 ### H-031 How a design hole closed by assumption passes the decision rules of the lint
 Phase: design
 Raised by: dry run
 Tried: code: skills/fast-spec/scripts/spec_lint.py SL011 and SL012 need Evidence and Rejected; web: none, the answer is a choice inside this spec, not an outside fact
-Closed by: assumed, it is a full decision whose Evidence names the early stop and the hole. If wrong: assumed decisions look as settled as real ones.
+Closed by: agent, it is a full decision whose Evidence names the early stop and the hole. If wrong: assumed decisions look as settled as real ones.
 
 ### H-032 Whether a hole closed as assumed is asked again in a later run
 Phase: design
@@ -292,10 +306,82 @@ Closed by: note N-013
 Phase: design
 Raised by: dry run
 Tried: code: skills/fast-spec/SKILL.md start step says the agent picks it; web: none, the answer is a choice inside this spec, not an outside fact
-Closed by: assumed, the agent derives it, prints it, and the user may rename it. If wrong: two runs on one idea land in two folders.
+Closed by: agent, the agent derives it, prints it, and the user may rename it. If wrong: two runs on one idea land in two folders.
 
 ### H-034 Whether the no-fixed-size check can be automatic
 Phase: design
 Raised by: dry run
 Tried: code: a search for small, medium and large also hits ordinary prose in README.md; web: none, the answer is a choice inside this spec, not an outside fact
-Closed by: assumed, it is a manual check that also reads README.md. If wrong: a size rule could return unnoticed.
+Closed by: agent, it is a manual check that also reads README.md. If wrong: a size rule could return unnoticed.
+
+### H-035 Whether the agent may close a hole by its own call
+Phase: product
+Raised by: dry run
+Tried: code: skills/fast-spec/SKILL.md allowed an assumption only after an early stop; web: none, this is the user's intent
+Closed by: user, "Yes, if cheap to undo"
+
+### H-036 Where the user's inputs and the path of the run are kept
+Phase: design
+Raised by: answer to H-035
+Tried: code: skills/fast-spec/references/templates.md had only notes.md; web: none, the answer is a choice inside this spec, not an outside fact
+Closed by: user, "it must track trajectory so we have output spec and sources (which has all inputs from users, tracjector and notes)"
+
+### H-037 What one trajectory entry holds and when it is written
+Phase: design
+Raised by: answer to H-036
+Tried: code: skills/fast-spec/SKILL.md names the steps of a run; web: none, the answer is a choice inside this spec, not an outside fact
+Closed by: agent, one entry per step with Step, Did and Result, appended when the step ends. If wrong: a reader wants more or less detail; the entry format changes and the spec files do not.
+
+### H-038 Whether the host's session transcript is saved as the trajectory
+Phase: design
+Raised by: answer to H-036
+Tried: code: skills/fast-spec/SKILL.md supports hosts with no transcript file (N-010); web: none, the answer is a choice inside this spec, not an outside fact
+Closed by: note N-010
+
+### H-039 Which files and ids the undefined-id rules scan
+Phase: design
+Raised by: dry run
+Tried: code: skills/fast-spec/scripts/spec_lint.py check_references and its three callers; web: none, the answer is in the lint script
+Closed by: note N-009
+
+### H-040 How the quote of a user-closed hole is read
+Phase: design
+Raised by: dry run
+Tried: code: skills/fast-spec/scripts/spec_lint.py USER_QUOTE and check_user_quotes; web: none, the answer is in the lint script
+Closed by: note N-009
+
+### H-041 How the placeholder words are matched
+Phase: design
+Raised by: dry run
+Tried: code: skills/fast-spec/scripts/spec_lint.py PLACEHOLDERS; web: none, the answer is in the lint script
+Closed by: note N-009
+
+### H-042 What the idea line of notes.md looks like
+Phase: design
+Raised by: dry run
+Tried: code: skills/fast-spec/references/templates.md, the notes template; web: none, the answer is in the lint script
+Closed by: note N-009
+
+### H-043 Whether the gate runs before or after the user's approval
+Phase: design
+Raised by: dry run
+Tried: code: skills/fast-spec/SKILL.md puts approval in step 3 and the gate in step 5; web: none, the answer is a choice inside this spec, not an outside fact
+Closed by: agent, the gate runs after approval and a changed requirement is approved again. If wrong: the user approves once more than needed; the step order in SKILL.md changes and no requirement does.
+
+### H-044 How Tried is split when a part holds a semicolon
+Phase: design
+Raised by: dry run
+Tried: code: skills/fast-spec/scripts/spec_lint.py TRIED_PARTS; web: none, the answer is in the lint script
+Closed by: note N-009
+
+### H-045 Whether the hole named in Raised by must exist
+Phase: design
+Raised by: dry run
+Tried: code: skills/fast-spec/scripts/spec_lint.py RAISED_BY and check_hole; web: none, the answer is in the lint script
+Closed by: note N-009
+
+### H-046 Which values of the Web research line pass
+Phase: design
+Raised by: dry run
+Tried: code: skills/fast-spec/scripts/spec_lint.py WEB_RESEARCH; web: none, the answer is in the lint script
+Closed by: note N-009

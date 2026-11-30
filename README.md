@@ -50,7 +50,7 @@ Open your agent in the repository you want to change and say:
 
 The agent sizes the idea, reads the code, saves notes, and starts asking. When the product spec
 is written it shows you a summary and waits for your approval before it starts on the design.
-At the end you have three files in `specs/<slug>/` and the lint has passed.
+At the end `specs/<slug>/` holds the spec and its sources, and the lint has passed.
 
 To check a spec by hand:
 
@@ -71,7 +71,13 @@ something you can observe.
 
 Three files in your repository.
 
-**`notes.md`**: what the agent found, with a source for every note, and every hole in the idea
+**`sources/inputs.md`**: everything you said during the run, word for word, starting with the
+idea.
+
+**`sources/trajectory.md`**: what the run did, step by step: what it read and searched, what it
+asked, what it wrote, and what the lint and the dry run said.
+
+**`sources/notes.md`**: what the agent found, with a source for every note, and every hole in the idea
 with what was tried and how it was closed.
 
     ### N-002 Redis is already a dependency and is shared by all API workers
@@ -133,10 +139,10 @@ A complete small example (rate limit per API key) is in
 |---|---|
 | 1 | Recon: read the code, search the web only if the idea needs an outside fact, save notes with sources. |
 | 2 | List the holes: every point where the idea is silent or contradicts itself and the answer would change the build or the check. Each hole records what was tried in code and on the web. You see the holes that need you and a count before the first question. |
-| 3 | Interview: one question per hole that code and web could not close. If they fit one question round, product and design are asked together. Otherwise product first, you approve `product.md`, then design. New holes and contradictions raised by your answers join the list. |
+| 3 | Interview: one question per hole that code and web could not close. If they fit one question round, product and design are asked together. Otherwise product first, you approve `product.md`, then design. Small details that are cheap to undo the agent decides itself and lists in the hand-off. New holes and contradictions raised by your answers join the list. |
 | 4 | Write `product.md` and `design.md`. No cap and no minimum on length. |
 | 5 | Gate: `spec_lint.py` passes, and a fresh agent that reads only the two specs reports no guesses about how to build the checker. Each guess becomes a hole and is closed the same way: code, web, then you. |
-| 6 | Hand off: the three paths and a short summary. It never writes product code. |
+| 6 | Hand off: the paths of the spec and the sources, and a short summary. It never writes product code. |
 
 Say "enough" at any time. The open holes are written as assumptions that say what breaks if
 they are wrong, and the gate still runs.
@@ -180,7 +186,7 @@ found them verbose for small changes. fast-spec lets the holes in the idea set t
 ## FAQ
 
 **Does my code leave my machine?** fast-spec itself sends nothing anywhere: it is text for your
-agent, plus a lint script that reads three local files. Your agent talks to its own model, as
+agent, plus a lint script that reads the local spec folder. Your agent talks to its own model, as
 usual. If the agent searches the web, the skill tells it to keep private names, paths and
 secrets out of the queries.
 

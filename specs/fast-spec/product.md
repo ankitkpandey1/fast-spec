@@ -17,6 +17,8 @@ user rejected (N-002).
 - The user answers only questions that matter, each in under a minute, with the context in front
   of them.
 - A builder who reads only the spec builds what the user meant.
+- A reader can see how the spec was reached: what the user said, what the run did, and what it
+  found (N-016).
 - A checker can be written from the spec alone.
 - The effort of a run follows the idea: a one-line idea costs minutes, a large one costs more.
 
@@ -71,7 +73,7 @@ holds the single word `None`.
 
 ### R-010 Recon depth follows the idea
 fast-spec searches the web only when the idea depends on an outside fact. When it does not
-search, `notes.md` says so in one line with the reason.
+search, `sources/notes.md` says so in one line with the reason.
 
 ### R-011 Holes are closed by code, then web, then the user
 For every hole, fast-spec first looks for the answer in the code, then on the web when an outside
@@ -79,7 +81,7 @@ fact could settle it, and asks the user only when both fail. This order also app
 found late, including guesses found by the checker dry run.
 
 ### R-012 Every hole records what was tried
-`notes.md` holds every hole with what was searched in the code, what was searched on the web or
+`sources/notes.md` holds every hole with what was searched in the code, what was searched on the web or
 why no outside fact applies, and how it was closed. The lint fails if a hole was put to the user
 or assumed without that record.
 
@@ -94,11 +96,12 @@ remaining hole as an assumption that says what breaks if it is wrong, and lists 
 assumptions in the hand-off.
 
 ### R-015 Hand-off and stop
-At the end, fast-spec prints the paths of the three files and a short summary, and does not
+At the end, fast-spec prints the paths of the two spec files and the sources folder and a short
+summary, and does not
 start coding.
 
 ### R-016 Plain files, no dependencies
-The output is three markdown files a person can read without fast-spec installed. The skill runs
+The output is markdown files a person can read without fast-spec installed. The skill runs
 with no other skill, service or package beyond Python for the lint.
 
 ### R-017 Few holes, one interview
@@ -112,7 +115,23 @@ both sides and asks the user which one holds.
 
 ### R-019 A second run continues the first
 When `specs/<slug>/` already exists, fast-spec reads it, leaves closed holes as they are, and
-asks only about holes that are open or new.
+asks only about holes that are open or new. A hole closed as assumed after an early stop counts
+as open.
+
+### R-020 The agent decides only what is cheap to undo
+When code and web cannot close a hole and a wrong call would be cheap to undo, fast-spec closes
+it with its own call, records what breaks if the call is wrong, and lists it in the hand-off.
+Every other such hole goes to the user.
+
+### R-021 Every user input is kept word for word
+The output folder has a `sources/` folder beside the spec. Its file `inputs.md` holds every
+message the user gave during the run, starting with the idea, in order and exactly as typed. A
+hole closed by the user quotes words that are in that file.
+
+### R-022 The trajectory of the run is kept
+`sources/trajectory.md` holds one entry for each step of the run, in order: what fast-spec did
+and what came out. It always has entries for recon, the lint and the dry run. The notes are in
+the same folder.
 
 ## Assumptions
 - The first host is Claude Code. Other agent hosts get plain-text questions. Reason: the skill
@@ -128,6 +147,9 @@ asks only about holes that are open or new.
 - New doubts during the interview: the user said "that's point of interview, clear doubts (if
   more doubts that means either condadiction or more holes), either way spec should help user to
   close holes, that's whole point" (N-013)
+- Small holes the agent may close itself: the user chose "Yes, if cheap to undo" (N-015)
+- Keeping the inputs and the path of the run: the user said "it must track trajectory so we have
+  output spec and sources (which has all inputs from users, tracjector and notes)" (N-016)
 - Guesses found by the dry run: the user said "this can be more intelligent, check code, check
   web, if they cant close it then only ask. this also means what if it doesnt do code recon or
   check web?" (N-014)

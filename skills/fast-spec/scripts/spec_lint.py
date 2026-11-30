@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a fast-spec folder: notes.md, product.md and design.md.
+"""Check a fast-spec folder: product.md, design.md and sources/ (notes, inputs, trajectory).
 
 Stdlib only, Python 3.10 or newer. The agent writes the spec; this script only
 checks that it has the right shape and that every id points at something.
@@ -13,11 +13,28 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 # code -> (message, fix hint)
 CODES: dict[str, tuple[str, str]] = {
     "SL001": ("file not found", "create the file; see references/templates.md"),
+    "SL026": ("inputs.md has no U-001 entry", "record the idea as U-001, word for word, in sources/inputs.md"),
+    "SL027": (
+        "input is missing 'In reply to' or has no quoted text",
+        "add 'In reply to:' and the user's words on lines that start with '> '",
+    ),
+    "SL028": (
+        "hole closed by the user, but the quoted words are not in inputs.md",
+        "copy the user's words exactly from sources/inputs.md, or record the missing input there",
+    ),
+    "SL029": (
+        "trajectory entry is missing Step or Did, or Step is not a known step",
+        "add 'Step:' (recon, holes, question, answer, write, approval, lint, dry run, hand-off) and 'Did:'",
+    ),
+    "SL030": (
+        "trajectory has no entry for a required step",
+        "a finished run has at least one entry each for: recon, lint, dry run",
+    ),
     "SL002": ("missing section", "add the section heading at level 2, in the order the template gives"),
     "SL003": ("section out of order", "move the section to its place in the template order"),
     "SL004": ("duplicate id", "give every id one definition; renumber the second one"),
@@ -43,14 +60,20 @@ CODES: dict[str, tuple[str, str]] = {
         "write 'Tried: code: <what was searched>; web: <what was searched>'; use 'none, <reason>' for a part",
     ),
     "SL020": ("hole closed by a note id that is not defined", "add the note to notes.md or fix the id"),
-    "SL021": ("hole closed by 'assumed' without 'If wrong:'", "add 'If wrong: <what breaks>' to the Closed by line"),
+    "SL021": (
+        "hole closed by 'assumed' or 'agent' without 'If wrong:'",
+        "add 'If wrong: <what breaks>' to the Closed by line",
+    ),
     "SL022": ("notes.md has no 'Web research:' line", "add 'Web research: yes' or 'Web research: no, <reason>'"),
     "SL023": ("hole Phase is not product or design", "set Phase to exactly one of: product, design"),
     "SL024": (
         "hole Raised by is not recon, answer to H-nnn, dry run or contradiction",
         "set Raised by to one of: recon, answer to H-nnn, dry run, contradiction",
     ),
-    "SL025": ("hole Closed by does not start with note, user or assumed", "start Closed by with note, user or assumed"),
+    "SL025": (
+        "hole Closed by does not start with note, user, agent or assumed",
+        "start Closed by with note, user, agent or assumed",
+    ),
 }
 
 PRODUCT_SECTIONS = [
@@ -75,16 +98,20 @@ DESIGN_SECTIONS = [
 CHECK_KINDS = {"test", "property", "manual"}
 NOTE_KINDS = {"code", "web", "user"}
 HOLE_PHASES = {"product", "design"}
+STEPS = {"recon", "holes", "question", "answer", "write", "approval", "lint", "dry run", "hand-off"}
+REQUIRED_STEPS = ("recon", "lint", "dry run")
+USER_QUOTE = re.compile(r'^user,\s*"(.*)"\s*$')
+NAMES = ("sources/notes.md", "sources/inputs.md", "sources/trajectory.md", "product.md", "design.md")
 RAISED_BY = re.compile(r"^(recon|dry run|contradiction|answer to H-\d{3,})$")
 TRIED_PARTS = re.compile(r"^code:\s*(\S.*?)\s*;\s*web:\s*(\S.*)$")
 WEB_RESEARCH = re.compile(r"^Web research:\s*(yes|no,\s*\S.*)$")
 
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
-DEFINITION = re.compile(r"^#{3,6}\s+([NRDCH])-(\d{3,})\b")
+DEFINITION = re.compile(r"^#{3,6}\s+([NRDCHUT])-(\d{3,})\b")
 REFERENCE = re.compile(r"\b([NR])-(\d{3,})\b")
 FIELD = re.compile(
-    r"^\s*(?:[-*+]\s+)?(?:\*\*)?(Source|Kind|Chosen|Rejected|Evidence|Revisit when|Covers|Setup|Action|Expected|Phase|Raised by|Tried|Closed by)"
+    r"^\s*(?:[-*+]\s+)?(?:\*\*)?(Source|Kind|Chosen|Rejected|Evidence|Revisit when|Covers|Setup|Action|Expected|Phase|Raised by|Tried|Closed by|In reply to|Step|Did|Result)"
     r"(?::\*\*|\*\*:|:)\s*(.*)$"
 )
 PLACEHOLDERS = [
@@ -280,6 +307,51 @@ def check_notes(doc: Doc) -> tuple[list[Error], list[Entry]]:
     return errors, entries
 
 
+def squash(text: str) -> str:
+    return " ".join(text.split())
+
+
+def check_inputs(doc: Doc) -> tuple[list[Error], str]:
+    """Return errors and all quoted user text, whitespace squashed."""
+    entries = parse_entries(doc, "U")
+    errors = check_duplicates(doc, entries)
+    if not any(e.ident == "U-001" for e in entries):
+        errors.append(Error(doc.path, 1, "SL026"))
+    said: list[str] = []
+    for entry in entries:
+        quoted = [doc.lines[j].lstrip()[1:].strip() for j in range(entry.line, entry.end) if doc.lines[j].lstrip().startswith(">")]
+        said += quoted
+        if not entry.fields.get("In reply to", Field("", 0)).value or not any(quoted):
+            errors.append(Error(doc.path, entry.line, "SL027", entry.ident))
+    return errors, squash(" ".join(said))
+
+
+def check_trajectory(doc: Doc) -> list[Error]:
+    entries = parse_entries(doc, "T")
+    errors = check_duplicates(doc, entries)
+    seen: set[str] = set()
+    for entry in entries:
+        step = entry.fields.get("Step", Field("", 0)).value
+        seen.add(step)
+        if step not in STEPS or not entry.fields.get("Did", Field("", 0)).value:
+            errors.append(Error(doc.path, entry.line, "SL029", entry.ident))
+    for step in REQUIRED_STEPS:
+        if step not in seen:
+            errors.append(Error(doc.path, 1, "SL030", step))
+    return errors
+
+
+def check_user_quotes(doc: Doc, holes: list[Entry], said: str) -> list[Error]:
+    errors: list[Error] = []
+    for hole in holes:
+        closed = hole.fields.get("Closed by")
+        match = USER_QUOTE.match(closed.value) if closed else None
+        by_user = bool(closed) and closed.value.startswith("user")
+        if by_user and (not match or squash(match.group(1)) not in said):
+            errors.append(Error(doc.path, closed.line if closed else hole.line, "SL028", hole.ident))
+    return errors
+
+
 def check_holes(doc: Doc, notes: set[str]) -> tuple[list[Error], list[Entry]]:
     holes = parse_entries(doc, "H")
     errors = check_duplicates(doc, holes)
@@ -318,7 +390,7 @@ def check_closed_by(doc: Doc, hole: Entry, closed: Field, notes: set[str]) -> li
         if not ids or missing:
             return [Error(doc.path, closed.line, "SL020", f"{hole.ident}: {', '.join(missing) or 'no note id'}")]
         return []
-    if value.startswith("assumed"):
+    if value.startswith(("assumed", "agent")):
         return [] if "If wrong:" in value else [Error(doc.path, closed.line, "SL021", hole.ident)]
     if value.startswith("user"):
         return []
@@ -381,21 +453,26 @@ def check_check(doc: Doc, entry: Entry, covered: set[str]) -> list[Error]:
 
 
 def lint(folder: Path) -> tuple[list[Error], str]:
-    names = ("notes.md", "product.md", "design.md")
+    names = NAMES
     missing = [Error(str(folder / n), 1, "SL001") for n in names if not (folder / n).is_file()]
     if missing:
         return missing, ""
     docs = {n: load(folder / n, str(folder / n)) for n in names}
-    notes_errors, notes = check_notes(docs["notes.md"])
+    notes_doc = docs["sources/notes.md"]
+    notes_errors, notes = check_notes(notes_doc)
     note_ids = {n.ident for n in notes}
-    hole_errors, holes = check_holes(docs["notes.md"], note_ids)
+    hole_errors, holes = check_holes(notes_doc, note_ids)
+    input_errors, said = check_inputs(docs["sources/inputs.md"])
+    hole_errors += check_user_quotes(notes_doc, holes, said)
+    source_errors = input_errors + check_trajectory(docs["sources/trajectory.md"])
     product_errors, reqs = check_product(docs["product.md"], note_ids)
     design_errors, design = check_design(docs["design.md"], note_ids, reqs)
     for error in design_errors:
         if error.code == "SL007":
             error.path = docs["product.md"].path
-    errors = notes_errors + hole_errors + product_errors + design_errors
-    errors.sort(key=lambda e: (names.index(Path(e.path).name), e.line))
+    errors = notes_errors + hole_errors + source_errors + product_errors + design_errors
+    order = {str(folder / n): i for i, n in enumerate(names)}
+    errors.sort(key=lambda e: (order.get(e.path, len(names)), e.line))
     checks = sum(1 for e in design if e.letter == "C")
     summary = (
         f"OK: {len(notes)} notes, {len(holes)} holes, {len(reqs)} requirements, "
@@ -409,7 +486,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="spec_lint.py",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        description="Check a fast-spec folder (notes.md, product.md, design.md).",
+        description="Check a fast-spec folder (product.md, design.md, sources/notes.md, inputs.md, trajectory.md).",
         epilog=(
             "Output: file:line: CODE message, then a fix hint. Exit 0 when clean, 1 when any check fails,\n"
             "2 on a usage error (no folder, or a file is missing: SL001).\n\nCodes:\n" + table

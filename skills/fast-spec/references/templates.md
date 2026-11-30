@@ -1,6 +1,7 @@
 # Templates
 
-Read this before you write `notes.md`, `product.md` or `design.md`. The lint checks these
+Read this before you write any file. The folder is `specs/<slug>/` with `product.md`,
+`design.md` and `sources/` (`inputs.md`, `trajectory.md`, `notes.md`). The lint checks these
 shapes. Text in angle brackets is a slot: replace it and remove the brackets.
 
 Format rules:
@@ -12,7 +13,38 @@ Format rules:
 - A fenced code block is not checked for placeholders or ids.
 - Open questions holds exactly the word `None` when the spec is finished.
 
-## notes.md
+## sources/inputs.md
+
+One entry per message from the user, in order. The idea is `U-001`. Copy the words exactly as
+typed, mistakes included. A chosen option is recorded with its label. Never edit an entry.
+
+````markdown
+# Inputs: <slug>
+
+### U-001 The idea
+In reply to: start
+> <the user's words, on one or more lines that each start with "> ">
+
+### U-002 <what the message is, in a few words>
+In reply to: <the question or summary it answers>
+> <the user's words>
+````
+
+## sources/trajectory.md
+
+One entry per step, appended when the step ends. Never edit an entry. A finished run has at
+least one entry each with Step `recon`, `lint` and `dry run`.
+
+````markdown
+# Trajectory: <slug>
+
+### T-001 <what happened, in a few words>
+Step: <recon | holes | question | answer | write | approval | lint | dry run | hand-off>
+Did: <files read, searches made, questions asked, files written>
+Result: <note ids, hole ids, input ids, the lint output, or the dry-run reply>
+````
+
+## sources/notes.md
 
 ````markdown
 # Notes: <slug>
@@ -32,7 +64,7 @@ Kind: <code | web | user>
 Phase: <product | design>
 Raised by: <recon | answer to H-00n | dry run | contradiction>
 Tried: code: <files or search terms | none, reason>; web: <query or URL | none, reason>
-Closed by: <note N-00n | user, "their words" | assumed, call. If wrong: what breaks.>
+Closed by: <note N-00n | user, "their words" | agent, call. If wrong: what breaks. | assumed, call. If wrong: what breaks.>
 ````
 
 Kind is exactly one of `code`, `web`, `user`. A `user` note quotes the user.
@@ -42,7 +74,10 @@ Hole rules:
   answer, and a different answer would change what is built or how it is checked.
 - `Tried` always has both parts, each followed by text, on one line or continued on indented
   lines. Fill it before the hole goes to the user.
-- `Closed by` starts with `note`, `user` or `assumed`. `assumed` always carries `If wrong:`.
+- `Closed by` starts with `note`, `user`, `agent` or `assumed`. The words after `user,` are
+  copied from `inputs.md`; the lint checks that they are there. `agent` is the agent's own call
+  on a hole that is cheap to undo. `assumed` is used only after the user stops early. Both always
+  carry `If wrong:`.
 - If the run has no holes, the `## Holes` section holds the single word `None`.
 - Do not edit a closed hole in a later run. New holes get the next free id.
 

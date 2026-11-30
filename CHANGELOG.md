@@ -4,6 +4,21 @@ All notable changes are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0]
+
+### Changed
+- The output folder is now the spec (`product.md`, `design.md`) plus `sources/`. `notes.md`
+  moved to `sources/notes.md`. Move it by hand in a spec folder written by 0.2.0.
+- When code and web cannot close a hole and a wrong call is cheap to undo, the agent closes it
+  as `Closed by: agent, ... If wrong: ...` and lists it in the hand-off. `assumed` is kept for
+  early stops. The count line gains `My calls: <k>`.
+
+### Added
+- `sources/inputs.md`: every message from the user, word for word (`U-001` is the idea).
+- `sources/trajectory.md`: one entry per step of the run.
+- Lint codes SL026 to SL030. A hole closed by the user must quote words that are in
+  `inputs.md`.
+
 ## [0.2.0]
 
 ### Changed

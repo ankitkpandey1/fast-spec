@@ -2,7 +2,9 @@
 
 ## Approach
 fast-spec stays a skill: instructions in `SKILL.md`, formats in `references/`, and one stdlib
-lint script. The size table (N-003) is removed. One list of holes in `notes.md` drives the run:
+lint script. The size table (N-003) is removed. The output folder holds the spec (`product.md`,
+`design.md`) and `sources/` (`inputs.md`, `trajectory.md`, `notes.md`). In this file `notes.md`
+means `sources/notes.md`. One list of holes in `notes.md` drives the run:
 recon fills it, code and web close what they can, the user closes the rest, and the gate reopens
 it when a fresh agent has to guess (N-013, N-014). A small idea is short because it has few
 holes, not because of a label. The lint makes the adaptive behaviour checkable by reading the
@@ -35,9 +37,10 @@ and not only required.
 ### D-003 The hole count is shown before the first question
 Chosen: before the first question the agent prints the title of each hole that needs the user,
 one per line, then one count line in this form:
-`Holes: <total>. Closed from code or web: <n>. Need you: <m>. Say "enough" at any time to stop.`
+`Holes: <total>. Closed from code or web: <n>. My calls: <k>. Need you: <m>. Say "enough" at any time to stop.`
 The line counts the holes raised by recon: `<total>` is the number of holes with
-`Raised by: recon`, `<n>` is how many of those are closed by a note, and `<m>` is the rest. The
+`Raised by: recon`, `<n>` is how many of those are closed by a note, `<k>` is how many are closed
+by an agent call, and `<m>` is the rest. The
 sentence about "enough" is always printed, also when `<m>` is 0.
 Rejected: showing the count only in the hand-off, because the user could not judge the length of
 the interview up front.
@@ -91,11 +94,36 @@ Revisit when: builders are found to ignore the marked assumptions.
 
 ### D-008 notes.md states whether the web was searched
 Chosen: `notes.md` has a line `Web research: yes` or `Web research: no, <reason>` directly under
-the idea line.
+the idea line, which is the line that starts `Idea (user's words):`.
 Rejected: inferring it from the presence of web notes, because a search that found nothing leaves
 no note.
 Evidence: N-014
 Revisit when: the hole records alone prove sufficient.
+
+### D-009 The agent closes a hole itself only when a wrong call is cheap to undo
+Chosen: when code and web cannot close a hole, the agent may close it as
+`Closed by: agent, <call>. If wrong: <what breaks>.` only if a builder could change the result in
+minutes without touching anything the user asked for. In every other case, and when in doubt, it
+asks the user. Agent calls are listed in the hand-off and are not asked again in a later run.
+`assumed` is kept for holes left open by an early stop.
+Rejected: always asking, because this run would have needed 24 questions for 7 that mattered.
+Sending the small holes as one list to veto, because the user chose the agent's call.
+Evidence: N-015
+Revisit when: a builder is found to have built on an agent call the user would have rejected.
+
+### D-010 Sources are three append-only files beside the spec
+Chosen: `specs/<slug>/sources/` holds `inputs.md` (every user message, word for word, as
+`U-001`, `U-002`), `trajectory.md` (one `T-001` entry per step, written when the step ends) and
+`notes.md` (findings and holes). `product.md` and `design.md` stay at the top of the folder. The
+idea is `U-001`. A hole closed by the user quotes words that are in `inputs.md`, and the lint
+checks that.
+Rejected: one log file for everything, because inputs and findings are read for different
+reasons and a checker needs the user's words apart. Saving the host's own session transcript,
+because its format belongs to one host and it holds tool output the reader does not need (N-010).
+Keeping `notes.md` beside the spec, because the user named the two groups: output spec and
+sources.
+Evidence: N-016
+Revisit when: a run's trajectory passes about 100 entries and becomes hard to read.
 
 ## Interfaces
 
@@ -111,13 +139,25 @@ notes.md, after the last note:
 Phase: product | design
 Raised by: recon | answer to H-00n | dry run | contradiction
 Tried: code: <files or search terms | none, reason>; web: <query or URL | none, reason>
-Closed by: note N-00n | user, "<their words>" | assumed, <call>. If wrong: <what breaks>.
+Closed by: note N-00n | user, "<their words>" | agent, <call>. If wrong: <what breaks>.
+           | assumed, <call>. If wrong: <what breaks>.
+
+sources/inputs.md, one entry per user message, in order, never edited afterwards:
+### U-001 <what the message is, in a few words>
+In reply to: start | <the question or summary it answers>
+> <the user's words, exactly as typed, on one or more lines that start with "> ">
+
+sources/trajectory.md, one entry per step, appended when the step ends, never edited afterwards:
+### T-001 <what happened, in a few words>
+Step: recon | holes | question | answer | write | approval | lint | dry run | hand-off
+Did: <what the agent did: files read, searches made, questions asked, files written>
+Result: <what came out: note ids, hole ids, input ids, lint output, the dry-run reply>
 
 Idea check line, printed before the hole titles:
 Idea check: exists in <file> | contradicted by N-00n | nothing found
 
 Count line, printed before the first question:
-Holes: <total>. Closed from code or web: <n>. Need you: <m>. Say "enough" at any time to stop.
+Holes: <total>. Closed from code or web: <n>. My calls: <k>. Need you: <m>. Say "enough" at any time to stop.
 
 Dry-run prompt, given with product.md and design.md only:
 Outline the checker you would build from these files. List everything you had to guess: only
@@ -136,17 +176,26 @@ SL017  notes.md has no "## Holes" section
 SL018  hole is missing Phase, Raised by, Tried or Closed by
 SL019  hole Tried lacks a "code:" part or a "web:" part, or a part has no text after it
 SL020  hole closed by a note id that is not defined
-SL021  hole closed by "assumed" without "If wrong:"
+SL021  hole closed by "assumed" or "agent" without "If wrong:"
 SL022  notes.md has no "Web research:" line
 SL023  hole has a Phase other than product or design
 SL024  hole Raised by is not recon, answer to H-nnn, dry run or contradiction
-SL025  hole Closed by does not start with note, user or assumed
+SL025  hole Closed by does not start with note, user, agent or assumed
+SL026  inputs.md has no U-001 entry
+SL027  input has no "In reply to" value or no line that starts with ">"
+SL028  hole closed by the user, but the quoted words are not in inputs.md. The lint joins all
+       ">" lines of inputs.md, collapses runs of white space to one space in both texts, and
+       requires the quote to be a substring.
+SL029  trajectory entry has no Step or no Did, or Step is not one of the nine step names
+SL030  trajectory has no entry with Step recon, lint or dry run (one error per missing step)
 
 Existing lint contract, unchanged:
-ids are level-3 headings: ### N-001, ### R-001, ### D-001, ### C-001, ### H-001
+ids are level-3 headings: ### N-001, ### R-001, ### D-001, ### C-001, ### H-001, ### U-001,
+  ### T-001
 a field is a line "Name: value"; a value may continue on indented lines
 fenced code blocks are not checked
-SL001  one of notes.md, product.md, design.md is missing (exit 2)
+SL001  one of product.md, design.md, sources/notes.md, sources/inputs.md,
+       sources/trajectory.md is missing (exit 2)
 SL002  a required level-2 section is missing        SL003  a section is out of order
 SL004  duplicate id                                  SL005  note id used but not defined
 SL006  requirement id used but not defined           SL007  requirement has no check
@@ -170,6 +219,20 @@ notes.md has no required section order. The lint checks in it only: note fields 
   (SL022), a level-2 "Holes" heading anywhere (SL017) and the hole fields (SL018 to SL025).
 "Web research: yes" means at least one web search was made in the run, for recon or for a hole.
   The lint does not compare this line with the "web:" parts of holes.
+SL005 and SL006 scan only product.md and design.md, outside fences, and only N and R ids. H, U,
+  T, D and C ids in running text are never checked. SL020 reads only a hole's Closed by line.
+SL014 matches TBD and TODO as whole words, case-sensitive.
+SL028 applies to every hole whose Closed by starts with "user". The quote is the text between
+  the first and the last double quote of the value. A value with no quoted text also fails.
+SL019 splits Tried at the first "; web:". A semicolon inside the code part is allowed.
+SL022 fires when no line reads "Web research: yes" or "Web research: no, <text>". Any other value
+  counts as a missing line.
+SL024 checks only the form "answer to H-nnn". It does not check that the hole exists.
+Where this section is silent on how a rule reads a line, the behaviour of
+  skills/fast-spec/scripts/spec_lint.py at version 0.3.0 is the definition. A checker for the
+  lint compares against that script, and such a point is not a guess.
+inputs.md and trajectory.md are not checked for placeholders (SL014): the user's words are kept
+  as typed.
 clean run: prints one line starting "OK:" and exits 0; any error: exit 1
 ```
 
@@ -179,7 +242,7 @@ mention size or a fixed number of questions are rewritten to describe holes.
 
 ## Edge cases
 - No holes after recon: the `## Holes` section is `None`, no question is asked, the count line
-  reads `Holes: 0. Closed from code or web: 0. Need you: 0. Say "enough" at any time to stop.` and
+  reads `Holes: 0. Closed from code or web: 0. My calls: 0. Need you: 0. Say "enough" at any time to stop.` and
   both files are written and shown
   for approval.
 - No code in the target repository: the `code:` part of `Tried` reads `none, empty repository`.
@@ -193,9 +256,14 @@ mention size or a fixed number of questions are rewritten to describe holes.
   assumed, the spec is written, no approval is asked, and the gate runs.
 - An answer raises a hole in the product phase after `product.md` was approved: `product.md` is
   changed and shown again for approval.
-- `specs/<slug>/` already exists: the run reads it and continues. A hole closed by a note or by
-  the user is closed and is never edited or asked again. A hole closed as assumed counts as open
+- `specs/<slug>/` already exists: the run reads it and continues. A hole closed by a note, by
+  the user or by an agent call is closed and is never edited or asked again unless the user
+  reopens it. New inputs and trajectory entries continue the numbering of the first run. A hole closed as assumed counts as open
   in a later run: it is asked, and its `Closed by` line is replaced by the user's answer.
+
+- Order of approval and gate: the gate (lint, then dry run) runs after the user's approval. If
+  closing a dry-run hole changes a requirement in `product.md`, the change is shown and approved
+  again, and the gate runs again. A change to `design.md` alone needs no new approval.
 
 ## Checks
 
@@ -224,7 +292,7 @@ Setup: a transcript of one run with at least one hole that needs the user.
 Action: a reviewer searches the transcript for the line starting `Holes:`.
 Expected: the line appears before the first question. In the final `notes.md`, its first number
 equals the count of holes with `Raised by: recon`, its second equals how many of those are closed
-by a note, and its third equals the rest. The title of each of the rest appears in the transcript
+by a note, its third equals how many are closed by an agent call, and its fourth equals the rest. The title of each of the rest appears in the transcript
 before the count line.
 
 ### C-004 Question count equals the holes that need the user
@@ -255,8 +323,8 @@ whether it rests on notes or on judgment.
 ### C-007 Product approval before design questions
 Covers: R-007, R-017
 Kind: manual
-Setup: two transcripts in Claude Code: one run whose count line has a third number above 4, one
-run whose third number is 4 or less.
+Setup: two transcripts in Claude Code: one run whose count line has a last number above 4, one
+run whose last number is 4 or less.
 Action: a reviewer orders the events in each transcript.
 Expected: in the first, the approval of `product.md` comes before the first design question. In
 the second, product and design questions are in one round and one approval covers both files.
@@ -367,9 +435,49 @@ Setup: a finished `specs/<slug>` folder, saved as a copy. Run fast-spec again on
 with one new sentence added to the idea.
 Action: a reviewer compares the hole entries in `notes.md` before and after, and reads the
 questions of the second run.
-Expected: every hole that was closed by a note or by the user in the copy is unchanged, character
+Expected: every hole that was closed by a note, the user or an agent call in the copy is unchanged, character
 for character. A hole that was closed as assumed is asked in the second run. No
 question of the second run repeats a closed hole. Any new hole has a higher id than the old ones.
+
+### C-020 Agent calls are marked and listed
+Covers: R-020
+Kind: manual
+Setup: a finished run with at least one hole closed by the agent, its `notes.md` and its
+hand-off message.
+Action: a reviewer reads each hole whose `Closed by` starts with `agent`, and runs the lint on a
+copy where one of them has its `If wrong:` clause removed.
+Expected: each such hole has an `If wrong:` clause, appears in the hand-off, and describes a
+detail that could be changed without changing any requirement in `product.md`. The lint exits 1
+with SL021 on the copy.
+
+### C-021 Every user message is in inputs.md
+Covers: R-021
+Kind: manual
+Setup: a transcript of one finished run and its `sources/inputs.md`.
+Action: a reviewer lists every message the user typed and every option the user chose in the
+transcript, in order, and compares the list with the `U` entries.
+Expected: the two lists have the same length and order, the first entry is the idea, and each
+entry holds the user's words character for character, typing mistakes included.
+
+### C-022 The lint rejects missing or broken sources
+Covers: R-021, R-022
+Kind: test
+Setup: a finished spec folder that passes the lint, and six copies: one without
+`sources/trajectory.md`; one whose `inputs.md` has no `U-001`; one where an input has no `>`
+line; one where one word inside a hole's `Closed by: user, "..."` quote is changed; one where a
+trajectory entry has `Step: thinking`; one where every entry with `Step: dry run` is removed.
+Action: run the lint on each copy.
+Expected: exit 2 with SL001 on the first. Exit 1 on the others, with SL026, SL027, SL028, SL029
+and SL030 in that order.
+
+### C-023 The trajectory matches the run
+Covers: R-022
+Kind: manual
+Setup: a transcript of one finished run and its `sources/trajectory.md`.
+Action: a reviewer walks the transcript and the `T` entries side by side.
+Expected: every question round, every answer, every file write, every lint run and every dry
+run in the transcript has an entry, in the same order, and each entry's Result names the ids or
+the output it produced. No entry describes something the transcript does not show.
 
 ## Build order
 1. Add the hole format and the `Web research:` line to `references/templates.md`. No check yet.
@@ -380,8 +488,10 @@ question of the second run repeats a closed hole. Any new hole has a higher id t
 4. Update `examples/rate-limit/notes.md` with a Holes section so the example passes the new
    lint. Proves C-008.
 5. Update `README.md` and `question-format.md` wording from size and doubts to holes.
-6. Run fast-spec on one real idea and review the transcript. Proves C-001 to C-007, C-012 to
-   C-016, C-018.
+6. Move `notes.md` into `sources/`, add `inputs.md` and `trajectory.md` to the templates, the
+   example and the lint (SL026 to SL030), and the agent call to the hole format. Proves C-022.
+7. Run fast-spec on one real idea and review the transcript. Proves C-001 to C-007, C-012 to
+   C-016, C-018 to C-021, C-023.
 
 ## Open questions
 None

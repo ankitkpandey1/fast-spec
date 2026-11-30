@@ -5,8 +5,8 @@ For people and AI agents working on this repository. If you are only using the s
 
 ## What this is
 
-`fast-spec` is an agent skill. It turns an idea into three files: notes, a product spec and a
-design spec. The agent writes them. A small script, `spec_lint.py`, checks them. There is no
+`fast-spec` is an agent skill. It turns an idea into a product spec and a design spec, plus a
+`sources/` folder with the user's inputs, the trajectory of the run and the notes. The agent writes them. A small script, `spec_lint.py`, checks them. There is no
 Python package.
 
 ## Layout
