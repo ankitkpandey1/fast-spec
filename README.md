@@ -74,8 +74,8 @@ A spec and its sources, in `specs/<slug>/` of your repository.
 **`sources/inputs.md`**: everything you said during the run, word for word, starting with the
 idea.
 
-**`sources/trajectory.md`**: what the run did, step by step: what it read and searched, what it
-asked, what it wrote, and what the lint and the dry run said.
+**`sources/trajectory.md`**: what the run did, step by step: what it read and searched, every
+question it asked with its options and recommendation, what it wrote, and what the lint and the dry run said.
 
 **`sources/notes.md`**: what the agent found, with a source for every note, and every hole in the idea
 with what was tried and how it was closed.

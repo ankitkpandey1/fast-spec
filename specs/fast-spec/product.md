@@ -130,7 +130,9 @@ hole closed by the user quotes words that are in that file.
 
 ### R-022 The trajectory of the run is kept
 `sources/trajectory.md` holds one entry for each step of the run, in order: what fast-spec did
-and what came out. It always has entries for recon, the lint and the dry run. The notes are in
+and what came out. Every question is kept whole, as the user saw it: problem, question, how to
+decide, options and recommendation. A finished run has entries for recon, the lint and the dry
+run. The notes are in
 the same folder.
 
 ## Assumptions
@@ -150,6 +152,7 @@ the same folder.
 - Small holes the agent may close itself: the user chose "Yes, if cheap to undo" (N-015)
 - Keeping the inputs and the path of the run: the user said "it must track trajectory so we have
   output spec and sources (which has all inputs from users, tracjector and notes)" (N-016)
+- How much of each question is kept: the user chose "Save full questions too" (N-017)
 - Guesses found by the dry run: the user said "this can be more intelligent, check code, check
   web, if they cant close it then only ask. this also means what if it doesnt do code recon or
   check web?" (N-014)

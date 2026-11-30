@@ -31,6 +31,10 @@ CODES: dict[str, tuple[str, str]] = {
         "trajectory entry is missing Step or Did, or Step is not a known step",
         "add 'Step:' (recon, holes, question, answer, write, approval, lint, dry run, hand-off) and 'Did:'",
     ),
+    "SL031": (
+        "question entry is missing a part of the question",
+        "copy the whole question: Problem, Question, How to decide, Options and Recommendation",
+    ),
     "SL030": (
         "trajectory has no entry for a required step",
         "add an entry for recon; with --final also one each for lint and dry run",
@@ -101,6 +105,7 @@ HOLE_PHASES = {"product", "design"}
 STEPS = {"recon", "holes", "question", "answer", "write", "approval", "lint", "dry run", "hand-off"}
 REQUIRED_STEPS = ("recon",)
 FINAL_STEPS = ("recon", "lint", "dry run")
+QUESTION_PARTS = ("Problem", "Question", "How to decide", "Options", "Recommendation")
 USER_QUOTE = re.compile(r'^user,\s*"(.*)"\s*$')
 NAMES = ("sources/notes.md", "sources/inputs.md", "sources/trajectory.md", "product.md", "design.md")
 RAISED_BY = re.compile(r"^(recon|dry run|contradiction|answer to H-\d{3,})$")
@@ -112,7 +117,7 @@ HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 DEFINITION = re.compile(r"^#{3,6}\s+([NRDCHUT])-(\d{3,})\b")
 REFERENCE = re.compile(r"\b([NR])-(\d{3,})\b")
 FIELD = re.compile(
-    r"^\s*(?:[-*+]\s+)?(?:\*\*)?(Source|Kind|Chosen|Rejected|Evidence|Revisit when|Covers|Setup|Action|Expected|Phase|Raised by|Tried|Closed by|In reply to|Step|Did|Result)"
+    r"^\s*(?:[-*+]\s+)?(?:\*\*)?(Source|Kind|Chosen|Rejected|Evidence|Revisit when|Covers|Setup|Action|Expected|Phase|Raised by|Tried|Closed by|In reply to|Step|Did|Result|Problem|Question|How to decide|Options|Recommendation)"
     r"(?::\*\*|\*\*:|:)\s*(.*)$"
 )
 PLACEHOLDERS = [
@@ -336,6 +341,9 @@ def check_trajectory(doc: Doc, final: bool) -> list[Error]:
         seen.add(step)
         if step not in STEPS or not entry.fields.get("Did", Field("", 0)).value:
             errors.append(Error(doc.path, entry.line, "SL029", entry.ident))
+        missing = [p for p in QUESTION_PARTS if not entry.fields.get(p, Field("", 0)).value]
+        if step == "question" and missing:
+            errors.append(Error(doc.path, entry.line, "SL031", f"{entry.ident}: {', '.join(missing)}"))
     for step in FINAL_STEPS if final else REQUIRED_STEPS:
         if step not in seen:
             errors.append(Error(doc.path, 1, "SL030", step))

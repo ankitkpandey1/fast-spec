@@ -121,8 +121,9 @@ Rejected: one log file for everything, because inputs and findings are read for 
 reasons and a checker needs the user's words apart. Saving the host's own session transcript,
 because its format belongs to one host and it holds tool output the reader does not need (N-010).
 Keeping `notes.md` beside the spec, because the user named the two groups: output spec and
-sources.
-Evidence: N-016
+sources. One short line per question in the trajectory, because the user chose "Save full
+questions too" (N-017).
+Evidence: N-016, N-017
 Revisit when: a run's trajectory passes about 100 entries and becomes hard to read.
 
 ## Interfaces
@@ -152,6 +153,9 @@ sources/trajectory.md, one entry per step, appended when the step ends, never ed
 Step: recon | holes | question | answer | write | approval | lint | dry run | hand-off
 Did: <what the agent did: files read, searches made, questions asked, files written>
 Result: <what came out: note ids, hole ids, input ids, lint output, the dry-run reply>
+An entry with Step question holds exactly one question and five more fields, each with the text
+the user saw: Problem, Question, How to decide, Options (one option per indented line),
+Recommendation. It is written when the question is asked. An approval entry may carry them.
 
 Idea check line, printed before the hole titles:
 Idea check: exists in <file> | contradicted by N-00n | nothing found
@@ -187,6 +191,8 @@ SL028  hole closed by the user, but the quoted words are not in inputs.md. The l
        ">" lines of inputs.md, collapses runs of white space to one space in both texts, and
        requires the quote to be a substring.
 SL029  trajectory entry has no Step or no Did, or Step is not one of the nine step names
+SL031  trajectory entry with Step question has no value for Problem, Question, How to decide,
+       Options or Recommendation
 SL030  trajectory has no entry with Step recon. With the option --final it also needs an entry
        with Step lint and one with Step dry run (one error per missing step).
 
@@ -308,11 +314,12 @@ before the count line.
 ### C-004 Question count equals the holes that need the user
 Covers: R-004
 Kind: manual
-Setup: a finished run and its `notes.md`.
+Setup: a finished first run on a new folder in which the user did not stop early, and its
+`notes.md`.
 Action: a reviewer counts the questions put to the user, not counting approvals, and counts the
 holes whose `Closed by` starts with `user`.
-Expected: the two counts are equal, because one question closes exactly one hole. A run on a one-line idea and a run on a large idea give
-different counts, and `SKILL.md` contains no fixed number of questions.
+Expected: the two counts are equal, because one question closes exactly one hole. A run on a
+one-line idea and a run on a large idea give different counts, and `SKILL.md` contains no fixed number of questions.
 
 ### C-005 No question the notes answer
 Covers: R-005
@@ -472,13 +479,14 @@ entry holds the user's words character for character, typing mistakes included.
 ### C-022 The lint rejects missing or broken sources
 Covers: R-021, R-022
 Kind: test
-Setup: a finished spec folder that passes the lint, and six copies: one without
+Setup: a finished spec folder that passes the lint, and seven copies: one without
 `sources/trajectory.md`; one whose `inputs.md` has no `U-001`; one where an input has no `>`
 line; one where one word inside a hole's `Closed by: user, "..."` quote is changed; one where a
-trajectory entry has `Step: thinking`; one where every entry with `Step: dry run` is removed.
-Action: run the lint on each copy, with `--final` on the last one.
-Expected: exit 2 with SL001 on the first. Exit 1 on the others, with SL026, SL027, SL028, SL029
-and SL030 in that order.
+trajectory entry has `Step: thinking`; one where every entry with `Step: dry run` is removed; one
+where the `Options` field of a question entry is removed.
+Action: run the lint on each copy, with `--final` on the sixth.
+Expected: exit 2 with SL001 on the first. Exit 1 on the others, with SL026, SL027, SL028, SL029,
+SL030 and SL031 in that order.
 
 ### C-023 The trajectory matches the run
 Covers: R-022
@@ -487,7 +495,9 @@ Setup: a transcript of one finished run and its `sources/trajectory.md`.
 Action: a reviewer walks the transcript and the `T` entries side by side.
 Expected: every question round, every answer, every file write, every lint run and every dry
 run in the transcript has an entry, in the same order, and each entry's Result names the ids or
-the output it produced. No entry describes something the transcript does not show.
+the output it produced. Each question in the transcript has its own entry whose five parts match
+the text shown to the user word for word. No entry describes something the transcript does not
+show.
 
 ## Build order
 1. Add the hole format and the `Web research:` line to `references/templates.md`. No check yet.

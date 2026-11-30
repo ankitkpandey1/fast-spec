@@ -29,37 +29,37 @@ In reply to: the first version of the skill
 > dogfood, on this idea itself recursive
 
 ### U-004 What decides the number of questions
-In reply to: What should decide how many questions a run asks?
+In reply to: What should decide how many questions fast-spec asks in an interview?
 > Open doubts decide (Recommended)
 
 ### U-005 What else adapts
-In reply to: Which other parts should follow the idea instead of a fixed size?
+In reply to: Besides the question count, which of these should also adapt to the idea?
 > Spec length, Recon and research depth, Number of interviews, Gate strictness
 
 ### U-006 Stopping early
-In reply to: What should happen when you stop the questions while doubts remain?
+In reply to: You say 'enough' while doubts remain. What should fast-spec do?
 > Finish with marked guesses (Recommended)
 
 ### U-007 Approval of the product spec
-In reply to: the summary of product.md, 16 requirements
+In reply to: Is this product spec for fast-spec right, so the design questions can start?
 > Approved (Recommended)
 
 ### U-008 When an answer raises new doubts
-In reply to: What should happen when an answer raises a new doubt?
+In reply to: What should make an idea count as tiny?
 > more holes then fills?
 
 ### U-009 New doubts, in full
-In reply to: the same question, asked again with more context
+In reply to: A run started as tiny, then answers raised more doubts. What should happen?
 > that's point of interview, clear doubts (if more doubts that means either condadiction or more
 > holes), either way spec should help user to close holes, that's whole point
 
 ### U-010 Guesses found by the dry run
-In reply to: What should happen to a guess the checker dry run finds?
+In reply to: The dry run still lists guesses after fixes. When should it come back to you?
 > this can be more intelligent, check code, check web, if they cant close it then only ask. this
 > also means what if it doesnt do code recon or check web?
 
 ### U-011 A label for small ideas
-In reply to: Should a small idea get a label and a shorter path?
+In reply to: What did you mean for small ideas: should there be a 'tiny' label at all?
 > No label, holes drive it (Recommended)
 
 ### U-012 Was it run on itself
@@ -86,3 +86,7 @@ In reply to: sent while the sources folder was being written
 ### U-017 Progress check
 In reply to: the note that version 0.3.0 was pushed and a dry run was still running
 > all done?
+
+### U-018 How much of each question is kept
+In reply to: Do you approve the product spec at 22 requirements, with trajectory.md as one short entry per step?
+> Save full questions too

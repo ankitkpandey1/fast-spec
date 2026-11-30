@@ -46,7 +46,23 @@ least one entry each with Step `recon`, `lint` and `dry run`; `spec_lint.py --fi
 Step: <recon | holes | question | answer | write | approval | lint | dry run | hand-off>
 Did: <files read, searches made, questions asked, files written>
 Result: <note ids, hole ids, input ids, the lint output, or the dry-run reply>
+
+### T-002 <the question in a few words>
+Step: question
+Did: Asked the user to close H-00n.
+Problem: <the problem part, as shown to the user>
+Question: <the question, as shown>
+How to decide: <as shown>
+Options:
+  1. <option, as shown, with what follows from it>
+  2. <option>
+Recommendation: <as shown>
+Result: <the U id of the answer, once it is recorded in the next answer entry>
 ````
+
+A `question` entry holds exactly one question and all five parts, word for word as the user saw
+them. Write it when you ask, before the answer comes. An approval request may carry the same
+parts but does not have to.
 
 ## sources/notes.md
 

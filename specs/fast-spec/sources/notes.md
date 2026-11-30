@@ -108,6 +108,12 @@ The user said: "it must track trajectory so we have output spec and sources (whi
 inputs from users, tracjector and notes)". The output is two groups: the spec, and the sources
 with the user's inputs, the path of the run and the notes.
 
+### N-017 The user wants every question kept whole
+Source: user, answer to the approval question for version 0.3.0
+Kind: user
+Offered one short trajectory entry per step, the user chose "Save full questions too": each
+question is stored whole in the trajectory, with its problem, options and recommendation.
+
 ## Holes
 
 ### H-001 What decides how many questions an interview has
@@ -403,3 +409,15 @@ Phase: design
 Raised by: dry run
 Tried: code: skills/fast-spec/scripts/spec_lint.py required recon, lint and dry run entries on every run; web: none, the answer is a choice inside this spec, not an outside fact
 Closed by: agent, only recon is required by default and a last run with --final requires all three. If wrong: the gate order changes; one option in the lint and one line in SKILL.md change.
+
+### H-050 How much of each question the trajectory keeps
+Phase: product
+Raised by: answer to H-036
+Tried: code: skills/fast-spec/references/templates.md kept one line per question step; web: none, this is the user's intent
+Closed by: user, "Save full questions too"
+
+### H-051 Which runs the question-count check applies to
+Phase: design
+Raised by: dry run
+Tried: code: specs/fast-spec/design.md C-004 named any finished run; web: none, the answer is a choice inside this spec, not an outside fact
+Closed by: agent, only a first run with no early stop. If wrong: the check is run on fewer cases; one Setup line changes.
