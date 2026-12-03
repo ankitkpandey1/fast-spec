@@ -11,7 +11,7 @@ spec first, then a design spec, and checks both.
 - **Recon before questions.** It reads the code and the web first. It never asks what it can
   look up.
 - **Every question has one shape.** Problem, question, how to decide, options, recommendation.
-  The recommendation cites the notes it rests on.
+  The recommendation says whether it rests on the notes or on judgment.
 - **Two phases.** Product spec: your intent only. Design spec: approach, interfaces, edge cases,
   limits, and how each requirement will be checked.
 - **Built to be checked.** Every requirement maps to a named check with setup, action,
@@ -55,7 +55,8 @@ Open your agent in the repository you want to change and say:
 
 The agent reads the code, saves notes, lists the holes in the idea and asks you about the ones
 it could not close itself. When the product spec is written it shows you a summary and waits
-for your approval before it starts on the design. A small idea gets one question round for both.
+for your approval before it starts on the design. If the holes that need you fit one question
+round, product and design are asked together.
 At the end `specs/<slug>/` holds the spec and its sources, and the lint has passed.
 
 To check a spec by hand:
@@ -89,6 +90,7 @@ with what was tried and how it was closed.
     ### N-002 Redis is already a dependency and is shared by all API workers
     Source: src/api/cache.py:12
     Kind: code
+    Quote: `def get_redis() -> Redis:`
 
     ### H-002 What the default limit is
     Phase: product
@@ -111,6 +113,7 @@ Decisions, Interfaces, Edge cases, Checks, Build order, Open questions.
     Chosen: If Redis raises an error, the request is allowed and an error is logged.
     Rejected: Fail closed (return 503), because a cache outage would take the whole API down.
     Evidence: N-002; the limiter protects fairness, not security.
+    Precedent: none, searched src/api for code that catches a Redis error and found none.
     Revisit when: The limit is used to protect a paid quota.
 
     ### C-001 Request over the limit gets 429
@@ -120,6 +123,7 @@ Decisions, Interfaces, Edge cases, Checks, Build order, Open questions.
     Action: Send 4 requests with that key within one second.
     Expected: Requests 1 to 3 return 200. Request 4 returns 429 with a `Retry-After` header
       that is an integer between 1 and 60.
+    Fails if: the limit is off by one, or the 429 has no `Retry-After` header.
 
 A complete small example (rate limit per API key) is in
 [`examples/rate-limit/`](https://github.com/ankitkpandey1/fast-spec/tree/main/examples/rate-limit). It passes the lint.
@@ -158,7 +162,7 @@ requirement with no check, a goal with no requirement, an assumption that is not
 hole or an assumed product hole missing from Assumptions, a check with no Covers, Kind, Setup, Action, Expected or Fails if, checks with no
 `Runs in` line, a decision with no Evidence, Rejected or Precedent, a note with no Source, a
 hole with no record of what was tried or how it was closed, a contradiction not closed by you,
-a user quote that is empty or not in `inputs.md`, a trajectory with no recon, lint or dry run entry, a
+a user quote that is empty or not in `inputs.md`, a trajectory with no recon entry (with `--final`, also no lint or dry run entry), a
 saved question with a part missing, leftover placeholders, and Open questions that is not
 `None`. For a migration or removal it also wants an inventory with every hit assigned and a
 rollout check. With `--verify-code` it checks that each quote of a code note or a decision's
@@ -205,8 +209,8 @@ secrets out of the queries.
 **Does it write code?** No. It stops after the spec. Start a fresh session and give the agent
 `specs/<slug>/` to build from.
 
-**What if my idea is small?** Then it has few holes. You get one short question round and a short
-spec.
+**What if my idea is small?** Then it has few holes. If the ones that need you fit one question
+round, you get one short round and a short spec.
 
 **What if I do not want to be asked?** Say "enough" at any time. The agent closes each open hole
 as an assumption that says what breaks if it is wrong, and lists them in the hand-off. The spec

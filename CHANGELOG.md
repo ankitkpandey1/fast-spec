@@ -4,6 +4,24 @@ All notable changes are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.1]
+
+A check of `specs/fast-spec` against the skill found the lint in step and the text around it not.
+
+### Fixed
+- README: the lint wants only a recon entry in the trajectory; `--final` adds the lint and dry
+  run entries. The note, decision and check snippets now carry `Quote:`, `Precedent:` and
+  `Fails if:`. One question round depends on the holes that need you, not on the idea's size.
+- SKILL.md step 2: a contradiction found at recon has `Raised by: contradiction`.
+- SKILL.md: a second run on a folder from an older version adds the lines the lint now needs.
+- SKILL.md: the one-round limit is the one the host's question tool states.
+- templates.md: `Quote: none` is allowed for a file at an older commit. It also names the web
+  part of a contradiction hole and of a host with no web access, says a decision does not cite
+  its own build as its precedent, and says when a dry-run reply passes, that a failed agent is
+  not a round, and what the hand-off names after round 4.
+- specs/fast-spec: the spec now has the `open` state, where the `Change:` line sits, four skill
+  rules it had missed, and corrected text for SL014, SL035, heading levels and C-032.
+
 ## [0.4.0]
 
 From a retro of one build from a fast-spec spec (issue #1): nine kinds of gap reached the build.

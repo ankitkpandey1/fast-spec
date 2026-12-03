@@ -101,8 +101,9 @@ task or a setting. Anything else is `feature`. For `migration` and `removal`, re
 
 A `code` note carries `Quote:`, a line copied from the cited file. `spec_lint.py --verify-code`,
 run from the repository root, opens each Source in the working tree and checks that its Quote is
-within 3 lines of the cited line. An empty Quote fails. Use `Quote: none, <reason>` only when the note cites no line,
-as for an empty repository, or cites a file in another repository.
+within 3 lines of the cited line. An empty Quote fails. Use `Quote: none, <reason>` only when
+the note cites no line, as for an empty repository, or cites a file in another repository or at
+an older commit.
 
 A code note that says how a name is used cites the line that consumes the name, not only the
 line that defines it. A registry may key on a class name, not on the string you expect.
@@ -111,7 +112,9 @@ Hole rules:
 - A hole is a point where the idea is silent or contradicts itself, the code or an earlier
   answer, and a different answer would change what is built or how it is checked.
 - `Tried` always has both parts, each followed by text, on one line or continued on indented
-  lines. Fill it before the hole goes to the user.
+  lines. Fill it before the hole goes to the user. A host with no web access writes
+  `web: none, host has no web access`. A contradiction hole writes
+  `web: none, a contradiction is not an outside fact`.
 - `Closed by` starts with `note`, `user`, `agent` or `assumed`. The words after `user,` are
   copied from `inputs.md`; the lint checks that they are there and not empty. `agent` is the agent's own call
   on a hole that is cheap to undo. `assumed` is used only after the user stops early. Both always
@@ -239,7 +242,8 @@ Check rules:
 - A requirement that something does not change gets a `manual` check where a person reads the
   diff. A test passes with or without the change.
 - `Precedent` starts with a `path:line` or with `none, ` and what was searched. The lint
-  rejects any other start, such as `probably`.
+  rejects any other start, such as `probably`. A decision does not cite its own build as its
+  precedent.
 - A `path:line` Precedent has a `Precedent quote:` line copied from the cited line.
   `--verify-code` checks it the way it checks a code note's Quote. Write `at commit <sha>` right
   after the `path:line` when it cites an older commit: the quote must then be there but is not
@@ -267,7 +271,10 @@ line would still pass. Statements under Assumptions are decided, do not list the
 If there are none, reply with the two words: No guesses
 ```
 
-A round has passed when the reply is "No guesses". The dry run ends then, or after round 4.
+A round has passed when the reply is "No guesses", ignoring outer white space and a final
+period; any other reply is a list of guesses. The dry run ends then, or after round 4. An agent
+that fails or times out is not a round: start a new one. The hand-off says whether the dry run
+ended at round 4 and names the round-3 and round-4 guesses the user closed.
 
 ## Review prompt
 

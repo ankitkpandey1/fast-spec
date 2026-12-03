@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Python 3.10 or newer for the lint script. Works best when the host can start sub-agents and has a question tool.
 metadata:
   author: ankitkpandey1
-  version: "0.4.0"
+  version: "0.4.1"
 ---
 
 # fast-spec
@@ -52,7 +52,8 @@ Start: derive a short kebab-case `<slug>` from the idea and print it. The user m
 open holes. A hole closed by a note, by the user or by an agent call stays as it is and is not
 asked again, unless the user reopens it. A
 hole closed as assumed counts as open: ask it and replace its `Closed by` line and its copied assumption with the answer. The count line of a
-second run counts only open and new holes.
+second run counts only open and new holes. If the lint fails a folder from an older version for
+lines it now needs, add them in this run.
 
 **1. Recon, before any question.** Read the code the idea touches. Search the web only when the
 idea depends on an outside fact: a library, an API, a standard, how others solved it. Save every
@@ -66,7 +67,7 @@ new notes stop closing holes. If the repository is empty, still write one `user`
 quotes the idea and one `code` note that says the repository is empty.
 
 **2. List the holes.** Write every hole under `## Holes` in `notes.md` as `H-001`, `H-002`, ...
-with Phase (`product` or `design`), `Raised by: recon`, what you tried in code and on the web,
+with Phase (`product` or `design`), `Raised by: recon` (`contradiction` for one), what you tried in code and on the web,
 and `Closed by`: the note that closes it, or `open` for now. Each goal the idea states (fast,
 safe, no downtime) becomes a goal or a hole; never drop one. Then print, before any question:
 - one line `Idea check: exists in <file>`, `Idea check: contradicted by N-00n` or
@@ -79,8 +80,8 @@ safe, no downtime) becomes a goal or a hole; never drop one. Then print, before 
 Product holes are about intent only: who, the problem, the wanted behaviour, non-goals, how we
 know it is done. Design holes are about approach, data and interfaces, failure and edge
 behaviour, limits, and how each requirement will be checked.
-- If `<m>` is no more than the host's limit for one question round (4 in Claude Code, 4 with no
-  question tool), ask product and design holes together and get approval of both files at the
+- If `<m>` is no more than the host's limit for one question round (as its question tool states;
+  4 in Claude Code, 4 with no question tool), ask product and design holes together and get approval of both files at the
   end.
 - Otherwise ask product holes first, write `product.md`, show a short summary, and get the
   user's approval before any design question.
