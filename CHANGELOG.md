@@ -4,6 +4,48 @@ All notable changes are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0]
+
+From a retro of one build from a fast-spec spec (issue #1): nine kinds of gap reached the build.
+
+### Changed
+- Breaking: specs written by 0.3.0 fail the lint until they gain the new lines below.
+- Assumptions holds only holes closed as `assumed`, each with its hole id, and lists every
+  product hole closed as `assumed` (SL034). Every call the agent makes is a hole first.
+- Each Goals bullet names the requirements that serve it (SL033). A stated goal is never dropped.
+- Each decision has `Precedent:`, a `path:line` where the code already does the same kind of
+  thing, or `none, <what was searched>` (SL032). Any other start fails. A `path:line`
+  Precedent has a `Precedent quote:` line copied from that line.
+- Each check has `Fails if:`, the wrong build it catches (SL009). The Checks section opens with
+  `Runs in:`, where the checks run and with what rights (SL036).
+- A contradiction hole is closed only by the user, or as assumed after an early stop (SL035). A
+  call that weakens a stated goal is a contradiction. A contradiction found at recon is
+  listed with `Raised by: contradiction`, and the count line counts every hole listed at recon.
+- The dry-run agent gets only the two paths and a first line that keeps it to those files.
+- The dry run ends after round 4. From round 3 on, a guess that code and web cannot close goes
+  to the user, not to the agent's own call.
+- After the dry run, a fresh agent reviews the spec with its sources and lists contradictions,
+  dropped goals or holes, and the strongest attack. Each finding is a hole. One last blind dry
+  run then reads the final files.
+- The dry-run prompt also counts as guesses: an interface that does not say how it is called,
+  what it returns on failure or who commits; a config key with no source, or added by a build
+  step that names nobody to do it; a check that cannot be set up or cannot fail.
+- `SKILL.md` no longer repeats the file formats; `references/templates.md` holds them.
+
+### Fixed
+- A hole closed by the user with an empty quote, `user, ""`, passed the lint; it now fails
+  SL028.
+
+### Added
+- `Change: feature | migration | removal` in `notes.md` (SL037). For a migration or removal,
+  `references/migrations.md` asks the user which other repositories build, deploy, configure
+  or call the thing, adds an inventory note per repository, a `code` note with a
+  non-empty `Command:`, with every hit named and assigned to a build step (SL038, SL039) and a `rollout` check kind that runs the releases in production
+  order (SL040).
+- `spec_lint.py --verify-code`: code notes carry `Quote:`, and the lint checks that it is still
+  within 3 lines of the cited line in the working tree (SL041). It checks each
+  `Precedent quote:` the same way (SL042). The gate runs it.
+
 ## [0.3.0]
 
 ### Changed

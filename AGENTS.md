@@ -12,7 +12,8 @@ Python package.
 ## Layout
 
     skills/fast-spec/SKILL.md           the flow. 150 lines or fewer
-    skills/fast-spec/references/        templates.md (file formats), question-format.md
+    skills/fast-spec/references/        templates.md (file formats), question-format.md,
+                                        migrations.md (migration and removal runs)
     skills/fast-spec/scripts/           spec_lint.py: stdlib only, Python 3.10 or newer
     install.sh                          POSIX sh. Checkout or piped from curl
     examples/rate-limit/                one spec that passes the lint

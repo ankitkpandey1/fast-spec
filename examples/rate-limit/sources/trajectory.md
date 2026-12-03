@@ -2,14 +2,15 @@
 
 ### T-001 Read the request path and the cache code
 Step: recon
-Did: Read the auth middleware and the cache module. Searched the web for how fixed-window and
-  sliding-window limits behave at the window edge.
-Result: N-001 to N-004.
+Did: Read the auth middleware, the cache module, the settings module and the test fixtures.
+  Searched the web for how fixed-window and sliding-window limits behave at the window edge.
+Result: N-001 to N-006.
 
 ### T-002 Listed the holes
 Step: holes
-Did: Wrote four holes. Two were closed by notes. Printed the idea check and the count line.
-Result: H-001 to H-004. Two need the user.
+Did: Wrote six holes. Two were closed by notes and two by my own calls. Printed the idea check
+  and the count line.
+Result: H-001 to H-006. Two need the user.
 
 ### T-003 Asked whether the limit is per key or per customer
 Step: question
@@ -69,5 +70,6 @@ Result: The reply was "No guesses".
 
 ### T-010 Hand-off
 Step: hand-off
-Did: Printed the paths and the summary. Wrote no product code.
+Did: Printed the paths and the summary, with the two agent calls (H-005, H-006). Wrote no
+  product code.
 Result: The run ended.

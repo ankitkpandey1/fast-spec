@@ -15,12 +15,17 @@ user rejected (N-002).
 
 ## Goals
 - The user answers only questions that matter, each in under a minute, with the context in front
-  of them.
-- A builder who reads only the spec builds what the user meant.
+  of them. (R-001, R-002, R-003, R-004, R-005, R-006, R-011, R-020)
+- A builder who reads only the spec builds what the user meant. (R-007, R-008, R-014, R-018,
+  R-023, R-024, R-026, R-028)
 - A reader can see how the spec was reached: what the user said, what the run did, and what it
-  found (N-016).
-- A checker can be written from the spec alone.
+  found (N-016). (R-012, R-015, R-016, R-019, R-021, R-022)
+- A checker can be written from the spec alone. (R-008, R-013, R-027)
 - The effort of a run follows the idea: a one-line idea costs minutes, a large one costs more.
+  (R-009, R-010, R-017)
+- A spec that passes the gate does not hand the build a dropped goal, a stale code fact, a missed
+  caller or repository, or an untried release order (N-018). (R-025, R-029, R-030, R-031, R-032,
+  R-033)
 
 ## Non-goals
 - It does not write product code or tests.
@@ -56,8 +61,9 @@ does not ask the user.
 
 ### R-006 One question shape
 Every question shows, in this order: the problem with the notes it rests on, the question, how to
-decide, the options with what follows from each, and a recommendation. A recommendation is always
-given and says whether it rests on notes or on judgment (N-001).
+decide, the options with what follows from each, and a recommendation, in plain technical English
+(N-052). A recommendation is always given and says whether it rests on notes or on judgment
+(N-001).
 
 ### R-007 Product spec first, approved by the user
 fast-spec writes `product.md` with intent only, shows a short summary, and waits for the user's
@@ -86,9 +92,12 @@ why no outside fact applies, and how it was closed. The lint fails if a hole was
 or assumed without that record.
 
 ### R-013 One gate for every run
-A run finishes only when the lint passes, a fresh agent given only the two spec files reports
-nothing it had to guess, and Open questions is `None` in both files. A small idea passes this in
-one round because it has few holes.
+A run finishes only when the lint passes, Open questions is `None` in both files, the dry run
+has ended, the review of R-033 is done and one last dry run has read the final files. In the dry
+run a fresh agent given only the two spec files lists what it had to guess; it ends when a round
+reports no guess or when round 4 is done. Guesses from rounds 3 and 4 and from the last dry run
+that code and web cannot close go to the user, not to an agent call (N-053).
+A small idea passes in one round because it has few holes.
 
 ### R-014 Early stop keeps the guesses visible
 When the user says to stop asking while holes remain, fast-spec writes the spec, records each
@@ -135,16 +144,66 @@ decide, options and recommendation. A finished run has entries for recon, the li
 run. The notes are in
 the same folder.
 
+### R-023 Every goal names its requirements
+Each bullet under Goals ends with the ids of the requirements that serve it. Each goal stated in
+the idea becomes a goal or a hole for the user.
+
+### R-024 No call weakens a goal without the user
+Assumptions holds only holes closed as assumed after an early stop, each naming its hole. A call
+that would weaken a stated goal is a contradiction hole, and only the user closes it.
+
+### R-025 Code facts can be checked again
+Each code note copies the line it cites into a `Quote:` line, or says `none` with a reason. A
+lint option reports every quote that is no longer within 3 lines of its cited line. A note on
+how a name is used cites the line that consumes it (N-049).
+
+### R-026 Interfaces say how they run
+Each interface in `design.md` says how the code calls it, what it returns or raises on failure,
+and, if it writes, who commits. Each config key it reads says where it is set in each
+environment, or names the build order step that adds it and who does that step (N-059). A
+decision that refuses an action lists every call path that reaches it, default arguments
+included (N-050).
+
+### R-027 Every check can be set up and can fail
+`design.md` says where its checks run, with the rights and shared state there, and each check
+names the wrong build it catches. This holds for every spec, small ones too. A requirement that
+something does not change has a manual check where a person reads the diff (N-051).
+
+### R-028 Every decision names its precedent
+Each decision names where the codebase already does the same kind of thing, or says that nothing
+was found and what was searched. When it names a line, it copies that line, and the lint option
+of R-025 reports a copy that is no longer within 3 lines of it (N-054).
+
+### R-029 The kind of change is stated
+`sources/notes.md` says whether the idea is a feature, a migration or a removal.
+
+### R-030 A migration or removal has a full inventory
+For a migration or a removal, every repository that builds, deploys, configures or calls the
+thing is searched by a command, and each hit is assigned to a build order step or kept with a
+reason.
+
+### R-031 A migration or removal has a rollout check
+For a migration or a removal, at least one check runs the release steps in production order on a
+real server, with a probe that would see what the goals rule out.
+
+### R-032 Specs from an earlier version fail until brought up to date
+The lint, run as the gate runs it with the quote check, fails a spec written by version 0.3.0
+and names each missing line. A second run of
+fast-spec on that folder adds them.
+
+### R-033 A review reads the spec with its sources
+After the dry run, a fresh agent reads the spec and its sources and lists contradictions between
+them, goals or holes the spec drops, and the strongest attack on the design. Each finding becomes
+a hole closed in the usual order.
+
 ## Assumptions
-- The first host is Claude Code. Other agent hosts get plain-text questions. Reason: the skill
-  already says so and the user did not object.
-- The repository of the skill has no test suite or CI (N-012). Checks are run by hand or by an
-  agent.
+None
 
 ## Decisions log
 - What decides the number of questions: the user chose "Open doubts decide" (N-002, N-004, N-007)
 - What else adapts: the user chose all four, "Spec length, Recon and research depth, Number of
-  interviews, Gate strictness" (N-002, N-008)
+  interviews, Gate strictness" (N-002, N-008). A later answer, "No label, holes drive it", kept one
+  gate for every run (N-013)
 - A label for small ideas: the user chose "No label, holes drive it" (N-013)
 - New doubts during the interview: the user said "that's point of interview, clear doubts (if
   more doubts that means either condadiction or more holes), either way spec should help user to
@@ -157,6 +216,22 @@ the same folder.
   web, if they cant close it then only ask. this also means what if it doesnt do code recon or
   check web?" (N-014)
 - Stopping early: the user chose "Finish with marked guesses" (N-002)
+- Specs written by 0.3.0: the user chose "Yes, breaking change (Recommended)" (N-027)
+- The new lines in small specs: the user chose "Always required (Recommended)" (N-027)
+- A round limit for the dry run: the user chose "After 3 rounds, ask me (Recommended)" (N-027)
+- A dry run after the answers at round 3: the user chose "One final dry run (Recommended)"
+- Where the quote check runs: the user chose "Separate flag, gate runs it (Recommended)" (N-027)
+- A review of consistency, completeness and attack: the user said "also self consistency check?"
+  and "completetionless? adverisial review self reflection?", then chose "Both (Recommended)"
+  (N-028)
+- Manual checks, other repositories and a blind dry run, at round 3: the user chose "Yes, name
+  the event (Recommended)", "Ask user + code names (Recommended)" and "Paths + read limit
+  (Recommended)" (N-042)
+- Fixes after the review: the user chose "One last blind dry run (Recommended)" (N-053)
+- Guesses left at round 3 or 4: the user chose "Rounds of up to 4 (Recommended)" (N-053)
+- Parts of issue 1 not built: the user chose "Build all three now" (N-053)
+- How a Precedent is checked: the user chose "Quote line, like notes (Recommended)" (N-054)
+- The round cap in the skill: the user chose "Yes, same gate text (Recommended)" (N-054)
 - General use: the user said "it is general not tied up with my work or anywork, spec is plain
   document with full details so anyone can build or use" (N-010)
 

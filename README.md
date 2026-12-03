@@ -14,9 +14,12 @@ spec first, then a design spec, and checks both.
   The recommendation cites the notes it rests on.
 - **Two phases.** Product spec: your intent only. Design spec: approach, interfaces, edge cases,
   limits, and how each requirement will be checked.
-- **Built to be checked.** Every requirement maps to a named check with setup, action and
-  expected result. A script lints the spec, and a fresh agent tries to outline the checker from
-  the spec alone and lists what it had to guess.
+- **Built to be checked.** Every requirement maps to a named check with setup, action,
+  expected result and the wrong build it catches. Every goal maps to requirements. A script
+  lints the spec, and a fresh agent tries to outline the checker from the spec alone and lists
+  what it had to guess.
+- **Migrations and removals get more.** An inventory of every reference made by a command, each
+  one assigned to a build step, and a check that runs the releases in production order.
 - **Holes decide the length.** It lists the holes in the idea, closes what it can from code and
   the web, and asks you only the rest. No fixed number of questions. A small idea is short
   because it has few holes.
@@ -144,17 +147,22 @@ A complete small example (rate limit per API key) is in
 | 2 | List the holes: every point where the idea is silent or contradicts itself and the answer would change the build or the check. Each hole records what was tried in code and on the web. You see the holes that need you and a count before the first question. |
 | 3 | Interview: one question per hole that code and web could not close. If they fit one question round, product and design are asked together. Otherwise product first, you approve `product.md`, then design. Small details that are cheap to undo the agent decides itself and lists in the hand-off. New holes and contradictions raised by your answers join the list. |
 | 4 | Write `product.md` and `design.md`. No cap and no minimum on length. |
-| 5 | Gate: `spec_lint.py` passes, and a fresh agent that reads only the two specs reports no guesses about how to build the checker. Each guess becomes a hole and is closed the same way: code, web, then you. |
+| 5 | Gate: `spec_lint.py` passes. A fresh agent that reads only the two specs lists its guesses about how to build the checker, for at most 4 rounds. A second fresh agent reads the spec with its sources and lists contradictions, dropped goals and the strongest attack. One last blind dry run reads the final files. Each guess or finding becomes a hole and is closed the same way: code, web, then you. |
 | 6 | Hand off: the paths of the spec and the sources, and a short summary. It never writes product code. |
 
 Say "enough" at any time. The open holes are written as assumptions that say what breaks if
 they are wrong, and the gate still runs.
 
 What the lint checks: the sections and their order, ids that are used but not defined, a
-requirement with no check, a check with no Covers, Kind, Setup, Action or Expected, a decision
-with no Evidence or no Rejected, a note with no Source, a hole with no record of what was tried or how it was closed, a user
-quote that is not in `inputs.md`, a trajectory with no recon, lint or dry run entry, a saved
-question with a part missing, leftover placeholders, and Open questions that is not `None`. `spec_lint.py --help` lists every code.
+requirement with no check, a goal with no requirement, an assumption that is not an assumed
+hole or an assumed product hole missing from Assumptions, a check with no Covers, Kind, Setup, Action, Expected or Fails if, checks with no
+`Runs in` line, a decision with no Evidence, Rejected or Precedent, a note with no Source, a
+hole with no record of what was tried or how it was closed, a contradiction not closed by you,
+a user quote that is empty or not in `inputs.md`, a trajectory with no recon, lint or dry run entry, a
+saved question with a part missing, leftover placeholders, and Open questions that is not
+`None`. For a migration or removal it also wants an inventory with every hit assigned and a
+rollout check. With `--verify-code` it checks that each quote of a code note or a decision's
+Precedent is still in the file it cites. `spec_lint.py --help` lists every code.
 
 ## Use it from an agent
 
@@ -177,7 +185,7 @@ fast-spec stops at the spec.
 
 | Tool | How it asks | Files | Checking |
 |---|---|---|---|
-| fast-spec | Recon first, then one issue per question with context, how to decide, options and a recommendation tied to notes. No fixed number of questions: the holes decide. | product spec, design spec, and a sources folder: your inputs, the trajectory of the run, notes | Every requirement mapped to a named check. Script lint. A fresh agent outlines the checker and lists its guesses. |
+| fast-spec | Recon first, then one issue per question with context, how to decide, options and a recommendation tied to notes. No fixed number of questions: the holes decide. | product spec, design spec, and a sources folder: your inputs, the trajectory of the run, notes | Every requirement mapped to a named check. Script lint. A fresh agent outlines the checker and lists its guesses. Another reviews the spec against its sources. |
 | [spec-kit](https://github.com/github/spec-kit) | A clarify step asks up to 5 questions, one at a time, each with a recommended option. Skips questions that would not change the build. | spec, plan, research, data model, tasks and more | Checklists as "unit tests" for the spec. A read-only analyze step reports duplication, ambiguity and coverage gaps. |
 | [Kiro](https://kiro.dev/docs/specs/) | No structured interview. You describe the feature, then review and comment on each document. | requirements, design, tasks | Not covered here. |
 | [superpowers brainstorming](https://github.com/obra/superpowers) | Reads the code first. One question at a time, only if the answer changes what is built. | one design doc, then a plan | A fresh agent reads the doc and its questions are sorted into answered, the agent's call, or the human's. |
@@ -189,7 +197,8 @@ found them verbose for small changes. fast-spec lets the holes in the idea set t
 ## FAQ
 
 **Does my code leave my machine?** fast-spec itself sends nothing anywhere: it is text for your
-agent, plus a lint script that reads the local spec folder. Your agent talks to its own model, as
+agent, plus a lint script that reads the local spec folder and, with `--verify-code`, the
+local files the notes and decisions cite. Your agent talks to its own model, as
 usual. If the agent searches the web, the skill tells it to keep private names, paths and
 secrets out of the queries.
 
@@ -205,7 +214,8 @@ gets weaker where it guesses.
 
 **What does the lint not check?** Whether the spec is right. It checks the shape and that every
 id points at something. It checks that each hole has a record of what was tried, not that the
-search really happened. The dry run in step 5 is what finds guesses a checker would need.
+search really happened. The dry run in step 5 is what finds guesses a checker would need, and the review finds a goal
+the spec dropped.
 
 **Which agents does it work in?** Claude Code is the tested route. The skill is plain Markdown
 in the Agent Skills layout, so other agents that read it can use it.

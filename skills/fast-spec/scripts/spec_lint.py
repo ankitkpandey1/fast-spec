@@ -2,7 +2,9 @@
 """Check a fast-spec folder: product.md, design.md and sources/ (notes, inputs, trajectory).
 
 Stdlib only, Python 3.10 or newer. The agent writes the spec; this script only
-checks that it has the right shape and that every id points at something.
+checks that it has the right shape and that every id points at something. With
+--verify-code it also reads the files that code notes and Precedent lines cite, from the
+current folder, and checks that each Quote is still there. It never prints their contents.
 """
 
 from __future__ import annotations
@@ -13,7 +15,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 
 # code -> (message, fix hint)
 CODES: dict[str, tuple[str, str]] = {
@@ -46,8 +48,14 @@ CODES: dict[str, tuple[str, str]] = {
     "SL006": ("requirement id used but not defined in product.md", "add the requirement to product.md or fix the id"),
     "SL007": ("requirement has no check", "add a check in design.md whose Covers line names this requirement"),
     "SL008": ("check has no Covers line with a requirement id", "add 'Covers: R-nnn' to the check"),
-    "SL009": ("check is missing a field", "add the field: Kind, Setup, Action and Expected are all required"),
-    "SL010": ("check Kind is not test, property or manual", "set Kind to exactly one of: test, property, manual"),
+    "SL009": (
+        "check is missing a field",
+        "add the field: Kind, Setup, Action, Expected and Fails if are all required",
+    ),
+    "SL010": (
+        "check Kind is not test, property, manual or rollout",
+        "set Kind to exactly one of: test, property, manual, rollout",
+    ),
     "SL011": ("decision has no Evidence", "add 'Evidence:' with note ids or a quote from the user"),
     "SL012": ("decision has no Rejected", "add 'Rejected:' with each rejected option and the reason"),
     "SL013": ("note has no Source", "add 'Source:' with path:line or a URL (or 'user' for a user note)"),
@@ -78,6 +86,44 @@ CODES: dict[str, tuple[str, str]] = {
         "hole Closed by does not start with note, user, agent or assumed",
         "start Closed by with note, user, agent or assumed",
     ),
+    "SL032": (
+        "decision Precedent is not 'path:line' or 'none, <what was searched>'",
+        "add 'Precedent: <path:line where the code already does this>' or 'Precedent: none, <what was searched>'",
+    ),
+    "SL033": ("goal names no requirement", "end each Goals bullet with the requirement ids that serve it: (R-001, R-002)"),
+    "SL034": (
+        "assumption does not name a hole closed as assumed, or an assumed product hole is not under Assumptions",
+        "name the hole: (H-nnn), closed as 'assumed'. Any other call is a hole, closed in the usual order",
+    ),
+    "SL035": (
+        "contradiction hole closed by a note or an agent call",
+        "only the user closes a contradiction: ask it, or after an early stop close it as assumed",
+    ),
+    "SL036": (
+        "Checks section has no 'Runs in:' line",
+        "add 'Runs in: <where and how the checks run, with the privileges and shared state there>' before the first check",
+    ),
+    "SL037": (
+        "notes.md has no 'Change:' line, or it is not feature, migration or removal",
+        "add 'Change: feature', 'Change: migration' or 'Change: removal' under the idea line",
+    ),
+    "SL038": (
+        "migration or removal spec has no inventory note (a code note with a non-empty Command)",
+        "add a code note with 'Command:', 'Count:' and one hit per line; see references/migrations.md",
+    ),
+    "SL039": (
+        "inventory hit not assigned, or Count does not match the hits",
+        "end each hit with '-> step <n>' (a Build order step) or '-> keep, <reason>'; set Count to the number of hits",
+    ),
+    "SL040": ("migration or removal spec has no rollout check", "add a check with 'Kind: rollout'; see references/migrations.md"),
+    "SL041": (
+        "code note quote not found at its source (--verify-code)",
+        "re-read the file at the base branch head; fix Source and Quote, or the claims that rest on the note",
+    ),
+    "SL042": (
+        "decision Precedent quote not found at the cited line (--verify-code)",
+        "copy the cited line into 'Precedent quote:', fix the path:line, or write 'Precedent quote: none, <reason>' for another repository",
+    ),
 }
 
 PRODUCT_SECTIONS = [
@@ -99,7 +145,7 @@ DESIGN_SECTIONS = [
     "Build order",
     "Open questions",
 ]
-CHECK_KINDS = {"test", "property", "manual"}
+CHECK_KINDS = {"test", "property", "manual", "rollout"}
 NOTE_KINDS = {"code", "web", "user"}
 HOLE_PHASES = {"product", "design"}
 STEPS = {"recon", "holes", "question", "answer", "write", "approval", "lint", "dry run", "hand-off"}
@@ -111,13 +157,24 @@ NAMES = ("sources/notes.md", "sources/inputs.md", "sources/trajectory.md", "prod
 RAISED_BY = re.compile(r"^(recon|dry run|contradiction|answer to H-\d{3,})$")
 TRIED_PARTS = re.compile(r"^code:\s*(\S.*?)\s*;\s*web:\s*(\S.*)$")
 WEB_RESEARCH = re.compile(r"^Web research:\s*(yes|no,\s*\S.*)$")
+CHANGE = re.compile(r"^Change:\s*`?(feature|migration|removal)`?\s*$")
+RUNS_IN = re.compile(r"^\s*(?:[-*+]\s+)?(?:\*\*)?Runs in(?::\*\*|\*\*:|:)\s*\S")
+COUNT = re.compile(r"^[0-9]+$")
+NONE_REASON = re.compile(r"^none,\s*\S")
+BULLET = re.compile(r"^[-*+]\s+\S")
+HIT = re.compile(r"^\s*[-*+]\s+(.*)$")
+HIT_TARGET = re.compile(r"->\s*(?:step\s+(\d+)|keep,\s*\S.*)\s*$")
+STEP = re.compile(r"^\s*(\d+)\.\s+\S")
+SOURCE_LINE = re.compile(r"^`?([^\s`:]+):(\d+)(?:-(\d+))?`?")
+QUOTE_WINDOW = 3
+AT_COMMIT = re.compile(r"^`?[^\s`:]+:\d+(?:-\d+)?`?\s+at commit [0-9a-f]{7,40}\b")
 
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 DEFINITION = re.compile(r"^#{3,6}\s+([NRDCHUT])-(\d{3,})\b")
-REFERENCE = re.compile(r"\b([NR])-(\d{3,})\b")
+REFERENCE = re.compile(r"\b([NRH])-(\d{3,})\b")
 FIELD = re.compile(
-    r"^\s*(?:[-*+]\s+)?(?:\*\*)?(Source|Kind|Chosen|Rejected|Evidence|Revisit when|Covers|Setup|Action|Expected|Phase|Raised by|Tried|Closed by|In reply to|Step|Did|Result|Problem|Question|How to decide|Options|Recommendation)"
+    r"^\s*(?:[-*+]\s+)?(?:\*\*)?(Source|Kind|Quote|Command|Count|Chosen|Rejected|Evidence|Precedent quote|Precedent|Revisit when|Covers|Setup|Action|Expected|Fails if|Phase|Raised by|Tried|Closed by|In reply to|Step|Did|Result|Problem|Question|How to decide|Options|Recommendation)"
     r"(?::\*\*|\*\*:|:)\s*(.*)$"
 )
 PLACEHOLDERS = [
@@ -238,6 +295,34 @@ def check_sections(doc: Doc, required: list[str]) -> list[Error]:
     return errors
 
 
+def section(doc: Doc, name: str) -> list[int]:
+    """Return the indexes of the lines under the level-2 heading `name`, up to the next one."""
+    headings = doc.headings()
+    for pos, (idx, level, text) in enumerate(headings):
+        if level == 2 and text.strip().lower() == name.lower():
+            stop = next((j for j, lvl, _ in headings[pos + 1 :] if lvl <= 2), len(doc.lines))
+            return [j for j in range(idx + 1, stop) if not doc.fenced[j]]
+    return []
+
+
+def bullets(doc: Doc, name: str) -> list[tuple[int, str]]:
+    """Return (line number, text) for each top-level bullet of a section, continuations joined."""
+    found: list[tuple[int, str]] = []
+    for j in section(doc, name):
+        text = doc.lines[j]
+        if BULLET.match(text):
+            found.append((j + 1, text.strip()))
+        elif found and text[:1] in (" ", "\t") and text.strip():
+            found[-1] = (found[-1][0], found[-1][1] + " " + text.strip())
+        elif text.strip():
+            found.append((j + 1, text.strip()))
+    return found
+
+
+def ids_in(text: str, letter: str) -> list[str]:
+    return [f"{letter}-{n}" for got, n in REFERENCE.findall(text) if got == letter]
+
+
 def check_duplicates(doc: Doc, entries: list[Entry]) -> list[Error]:
     first: dict[str, int] = {}
     errors: list[Error] = []
@@ -313,6 +398,111 @@ def check_notes(doc: Doc) -> tuple[list[Error], list[Entry]]:
     return errors, entries
 
 
+def change_of(doc: Doc) -> str:
+    """Return the value of the Change line above the first note, or '' when there is none."""
+    first = next((i for i, level, _ in doc.headings() if level >= 2), len(doc.lines))
+    for i in range(first):
+        match = CHANGE.match(doc.lines[i]) if not doc.fenced[i] else None
+        if match:
+            return match.group(1)
+    return ""
+
+
+def check_inventory(doc: Doc, notes: list[Entry], steps: set[str]) -> tuple[list[Error], int]:
+    """Check each note with a Command line. Return errors and how many inventory notes there are."""
+    errors: list[Error] = []
+    found = 0
+    for note in notes:
+        if not note.fields.get("Command", Field("", 0)).value.strip():
+            continue
+        if note.fields.get("Kind", Field("", 0)).value.strip("`") != "code":
+            continue
+        found += 1
+        hits: list[tuple[int, str]] = []
+        in_hit = False
+        for j in range(note.line, note.end):
+            text = doc.lines[j]
+            match = HIT.match(text)
+            if doc.fenced[j] or FIELD.match(text):
+                in_hit = False
+            elif match:
+                hits.append((j + 1, match.group(1)))
+                in_hit = True
+            elif in_hit and text[:1] in (" ", "\t") and text.strip():
+                hits[-1] = (hits[-1][0], hits[-1][1] + " " + text.strip())
+            else:
+                in_hit = False
+        for line, text in hits:
+            target = HIT_TARGET.search(text)
+            named = text[: target.start()].strip() if target else ""
+            if not target or not named or (target.group(1) and target.group(1) not in steps):
+                errors.append(Error(doc.path, line, "SL039", f"{note.ident}: {text[:50]}"))
+        count = note.fields.get("Count", Field("", note.line))
+        written = FIELD.match(doc.lines[count.line - 1]) if "Count" in note.fields else None
+        value = written.group(2).strip() if written else ""
+        if not COUNT.match(value) or int(value) != len(hits):
+            detail = f"{note.ident}: Count is '{value}', {len(hits)} hit(s) listed"
+            errors.append(Error(doc.path, count.line, "SL039", detail))
+    return errors, found
+
+
+def check_quotes(doc: Doc, notes: list[Entry], root: Path) -> list[Error]:
+    """--verify-code: each code note's Quote must still be at its Source, near the cited line."""
+    errors: list[Error] = []
+    base = root.resolve()
+    for note in notes:
+        if note.fields.get("Kind", Field("", 0)).value.strip("`") != "code":
+            continue
+        quote = note.fields.get("Quote", Field("", 0)).value.strip()
+        if NONE_REASON.match(quote):
+            continue
+        problem = quote_problem(base, note.fields.get("Source", Field("", 0)).value.strip(), quote, "Quote")
+        if problem:
+            errors.append(Error(doc.path, note.line, "SL041", f"{note.ident}: {problem}"))
+    return errors
+
+
+def quote_problem(base: Path, cited: str, quote: str, name: str) -> str:
+    """Return why quote is not within QUOTE_WINDOW lines of the path:line in cited, or ''."""
+    source = SOURCE_LINE.match(cited)
+    if not squash(quote.strip('`"')):
+        return f"no {name}"
+    if not source:
+        return "Source is not path:line"
+    path = (base / source.group(1)).resolve()
+    start = int(source.group(2))
+    end = int(source.group(3) or start)
+    if not path.is_relative_to(base):
+        return "Source is outside the current folder"
+    if not path.is_file():
+        return f"{source.group(1)} not found"
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    window = squash(" ".join(lines[max(start - 1 - QUOTE_WINDOW, 0) : end + QUOTE_WINDOW]))
+    if squash(quote.strip('`"')) not in window:
+        return f"quote not within {QUOTE_WINDOW} lines of {source.group(1)}:{start}"
+    return ""
+
+
+def check_precedents(doc: Doc, entries: list[Entry], root: Path) -> list[Error]:
+    """--verify-code: each Precedent that cites path:line has a Precedent quote still at that line."""
+    errors: list[Error] = []
+    base = root.resolve()
+    for entry in entries:
+        precedent = entry.fields.get("Precedent", Field("", 0)).value.strip()
+        if entry.letter != "D" or not SOURCE_LINE.match(precedent):
+            continue
+        quote = entry.fields.get("Precedent quote", Field("", 0)).value.strip()
+        if NONE_REASON.match(quote):
+            continue
+        if AT_COMMIT.match(precedent):
+            problem = "" if squash(quote.strip('`"')) else "no Precedent quote"
+        else:
+            problem = quote_problem(base, precedent, quote, "Precedent quote")
+        if problem:
+            errors.append(Error(doc.path, entry.line, "SL042", f"{entry.ident}: {problem}"))
+    return errors
+
+
 def squash(text: str) -> str:
     return " ".join(text.split())
 
@@ -356,7 +546,7 @@ def check_user_quotes(doc: Doc, holes: list[Entry], said: str) -> list[Error]:
         closed = hole.fields.get("Closed by")
         match = USER_QUOTE.match(closed.value) if closed else None
         by_user = bool(closed) and closed.value.startswith("user")
-        if by_user and (not match or squash(match.group(1)) not in said):
+        if by_user and (not match or not squash(match.group(1)) or squash(match.group(1)) not in said):
             errors.append(Error(doc.path, closed.line if closed else hole.line, "SL028", hole.ident))
     return errors
 
@@ -388,6 +578,8 @@ def check_hole(doc: Doc, hole: Entry, notes: set[str]) -> list[Error]:
     closed = hole.fields.get("Closed by")
     if closed and closed.value:
         errors += check_closed_by(doc, hole, closed, notes)
+        if raised and raised.value == "contradiction" and not closed.value.startswith(("user", "assumed")):
+            errors.append(Error(doc.path, closed.line, "SL035", hole.ident))
     return errors
 
 
@@ -406,17 +598,45 @@ def check_closed_by(doc: Doc, hole: Entry, closed: Field, notes: set[str]) -> li
     return [Error(doc.path, closed.line, "SL025", f"{hole.ident} has '{value[:40]}'")]
 
 
-def check_product(doc: Doc, notes: set[str]) -> tuple[list[Error], list[Entry]]:
+def check_product(doc: Doc, notes: set[str], holes: list[Entry]) -> tuple[list[Error], list[Entry]]:
     entries = parse_entries(doc, "R")
     errors = check_sections(doc, PRODUCT_SECTIONS) + check_duplicates(doc, entries)
     errors += check_references(doc, "N", notes, "SL005")
+    errors += check_references(doc, "R", {r.ident for r in entries}, "SL006")
+    for line, text in bullets(doc, "Goals"):
+        if text != "None" and not ids_in(text, "R"):
+            errors.append(Error(doc.path, line, "SL033", text[:50]))
+    assumed = {h.ident for h in holes if h.fields.get("Closed by", Field("", 0)).value.startswith("assumed")}
+    listed: set[str] = set()
+    for line, text in bullets(doc, "Assumptions"):
+        named = ids_in(text, "H")
+        listed.update(named)
+        if text != "None" and (not named or any(h not in assumed for h in named)):
+            errors.append(Error(doc.path, line, "SL034", text[:50]))
+    for hole in holes:
+        product = hole.fields.get("Phase", Field("", 0)).value.strip("`") == "product"
+        if product and hole.ident in assumed and hole.ident not in listed:
+            errors.append(Error(doc.path, 1, "SL034", f"{hole.ident} is assumed but not under Assumptions"))
     errors += check_open_questions(doc) + check_placeholders(doc, entries)
     return errors, entries
+
+
+def build_steps(doc: Doc) -> set[str]:
+    found: set[str] = set()
+    for j in section(doc, "Build order"):
+        match = STEP.match(doc.lines[j])
+        if match:
+            found.add(match.group(1))
+    return found
 
 
 def check_design(doc: Doc, notes: set[str], reqs: list[Entry]) -> tuple[list[Error], list[Entry]]:
     entries = parse_entries(doc, "DC")
     errors = check_sections(doc, DESIGN_SECTIONS) + check_duplicates(doc, entries)
+    checks_at = section(doc, "Checks")
+    before = [j for j in checks_at if not any(e.line - 1 <= j < e.end for e in entries)]
+    if checks_at and not any(RUNS_IN.match(doc.lines[j]) for j in before):
+        errors.append(Error(doc.path, checks_at[0], "SL036"))
     errors += check_references(doc, "N", notes, "SL005")
     errors += check_references(doc, "R", {r.ident for r in reqs}, "SL006")
     covered: set[str] = set()
@@ -438,6 +658,9 @@ def check_decision(doc: Doc, entry: Entry) -> list[Error]:
         errors.append(Error(doc.path, entry.line, "SL011", entry.ident))
     if not entry.fields.get("Rejected", Field("", 0)).value:
         errors.append(Error(doc.path, entry.line, "SL012", entry.ident))
+    precedent = entry.fields.get("Precedent", Field("", 0)).value
+    if not (SOURCE_LINE.match(precedent) or NONE_REASON.match(precedent.lower())):
+        errors.append(Error(doc.path, entry.line, "SL032", entry.ident))
     return errors
 
 
@@ -452,7 +675,7 @@ def check_check(doc: Doc, entry: Entry, covered: set[str]) -> list[Error]:
                 doc.path, entry.fields["Covers"].line if "Covers" in entry.fields else entry.line, "SL008", entry.ident
             )
         )
-    for name in ("Kind", "Setup", "Action", "Expected"):
+    for name in ("Kind", "Setup", "Action", "Expected", "Fails if"):
         if not entry.fields.get(name, Field("", 0)).value:
             errors.append(Error(doc.path, entry.line, "SL009", f"{entry.ident} has no {name}"))
     kind = entry.fields.get("Kind")
@@ -461,7 +684,7 @@ def check_check(doc: Doc, entry: Entry, covered: set[str]) -> list[Error]:
     return errors
 
 
-def lint(folder: Path, final: bool = False) -> tuple[list[Error], str]:
+def lint(folder: Path, final: bool = False, verify_code: bool = False) -> tuple[list[Error], str]:
     names = NAMES
     missing = [Error(str(folder / n), 1, "SL001") for n in names if not (folder / n).is_file()]
     if missing:
@@ -474,11 +697,24 @@ def lint(folder: Path, final: bool = False) -> tuple[list[Error], str]:
     input_errors, said = check_inputs(docs["sources/inputs.md"])
     hole_errors += check_user_quotes(notes_doc, holes, said)
     source_errors = input_errors + check_trajectory(docs["sources/trajectory.md"], final)
-    product_errors, reqs = check_product(docs["product.md"], note_ids)
+    product_errors, reqs = check_product(docs["product.md"], note_ids, holes)
     design_errors, design = check_design(docs["design.md"], note_ids, reqs)
     for error in design_errors:
         if error.code == "SL007":
             error.path = docs["product.md"].path
+    change = change_of(notes_doc)
+    if not change:
+        notes_errors.append(Error(notes_doc.path, 1, "SL037"))
+    inventory_errors, inventories = check_inventory(notes_doc, notes, build_steps(docs["design.md"]))
+    notes_errors += inventory_errors
+    if change in ("migration", "removal"):
+        if not inventories:
+            notes_errors.append(Error(notes_doc.path, 1, "SL038"))
+        if not any(e.letter == "C" and e.fields.get("Kind", Field("", 0)).value.strip("`") == "rollout" for e in design):
+            design_errors.append(Error(docs["design.md"].path, 1, "SL040"))
+    if verify_code:
+        notes_errors += check_quotes(notes_doc, notes, Path.cwd())
+        design_errors += check_precedents(docs["design.md"], design, Path.cwd())
     errors = notes_errors + hole_errors + source_errors + product_errors + design_errors
     order = {str(folder / n): i for i, n in enumerate(names)}
     errors.sort(key=lambda e: (order.get(e.path, len(names)), e.line))
@@ -507,6 +743,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="last run of the gate: the trajectory must also have a lint and a dry run entry",
     )
+    parser.add_argument(
+        "--verify-code",
+        action="store_true",
+        help="read the files that code notes and Precedent lines cite, from the current folder, and check they still hold",
+    )
     parser.add_argument("--version", action="version", version=f"spec_lint {VERSION}")
     return parser
 
@@ -517,7 +758,7 @@ def main(argv: list[str] | None = None) -> int:
     if not folder.is_dir():
         print(f"{folder}: not a folder", file=sys.stderr)
         return 2
-    errors, summary = lint(folder, args.final)
+    errors, summary = lint(folder, args.final, args.verify_code)
     if errors and all(e.code == "SL001" for e in errors):
         for error in errors:
             print(error.render(), file=sys.stderr)

@@ -347,3 +347,513 @@ Result: The reply was "No guesses".
 Step: lint
 Did: Ran spec_lint.py --final on the folder.
 Result: Exit 0.
+
+### T-038 Recon for 0.4.0
+Step: recon
+Did: Recorded U-019 to U-022, with issue 1 as U-020. Read product.md, design.md, notes.md,
+  inputs.md and the end of trajectory.md. Read spec_lint.py, templates.md and migrations.md on
+  branch fix/retro-gaps, and the README. Ran the 0.4.0 lint on this folder. Used the dry runs on
+  the example made earlier in the session. No web search: no outside fact is involved.
+Result: N-018 to N-026.
+
+### T-039 Listed the holes for 0.4.0
+Step: holes
+Did: Wrote nine holes. Four closed by notes, one by my own call, four need the user. Printed the
+  idea check, the four titles and the count line.
+Result: H-052 to H-060.
+
+### T-040 Asked whether 0.3.0 specs may fail the new lint
+Step: question
+Did: Asked the user to close H-057.
+Problem: Version 0.4.0 makes new lines required: Fails if, Precedent, Runs in, Change, goal ids,
+  and a hole behind each assumption (N-019). A spec written by 0.3.0 fails the lint until it has
+  them. This spec fails with 42 errors (N-025).
+Question: Should specs written by 0.3.0 fail the 0.4.0 lint?
+How to decide: Do you have 0.3.0 specs in use that must keep passing without edits?
+Options:
+  1. Yes, breaking change (Recommended): 0.4.0 fails them and the CHANGELOG says so. A second
+     fast-spec run brings a spec up to date. The gaps of N-018 cannot pass unnoticed.
+  2. Warn for one version: the new rules print warnings and exit 0 until 0.5.0. Old specs keep
+     passing, and so does a new spec that skips the new lines.
+Recommendation: Option 1. The project is before 1.0 and the only known 0.3.0 specs are in this
+  repository (N-025). Warnings would let the gaps of N-018 through.
+Result: asked
+
+### T-041 Asked whether every spec must carry the new lines
+Step: question
+Did: Asked the user to close H-058.
+Problem: Every spec now needs Fails if on each check, Precedent on each decision, a Runs in line
+  and requirement ids on each goal (N-019). R-009 says spec length follows the idea. Precedent
+  and Runs in accept "none, <reason>". For this spec the new lines add about 35 lines (N-025).
+Question: Should the new lines be required in every spec, small ones too?
+How to decide: Is one more line per check and decision a fair cost for a small idea, given that
+  the gaps in N-018 came from what a spec left out?
+Options:
+  1. Always required (Recommended): as built. A small spec with 2 checks and 1 decision gains
+     about 5 lines.
+  2. Only on test and property checks: manual checks skip Fails if. Precedent and Runs in stay
+     required.
+  3. Only for migration and removal: feature specs keep the 0.3.0 shape. The gaps of N-018 can
+     still hit a feature.
+Recommendation: Option 1. The check that could not fail in N-018 was a test, but a manual check
+  can also pass a wrong build, and "none, <reason>" keeps the cost low. Rests on N-018 and my
+  judgment.
+Result: asked
+
+### T-042 Asked whether the dry run needs a round limit
+Step: question
+Did: Asked the user to close H-059.
+Problem: The dry run repeats until a fresh agent replies "No guesses", with no round limit
+  (D-005). On the example, three rounds with the 0.4.0 prompt gave 10, 6 and 6 guesses, each
+  deeper into a made-up app. The old prompt also gave 6. The first run of this spec needed 11
+  rounds (N-024).
+Question: Should the dry run stop after a set number of rounds?
+How to decide: Would you rather wait through more rounds, or be asked sooner about guesses that
+  code and web keep failing to close?
+Options:
+  1. No limit, as today: keep D-005. In a real repository code closes most guesses; the example
+     has no code.
+  2. After 3 rounds, ask me (Recommended): guesses still open after round 3 go to you in one
+     question round. Code and web are still tried first on each one.
+  3. After 3 rounds, agent calls: the agent closes the rest itself with If wrong and lists them
+     in the hand-off.
+Recommendation: Option 2. N-024 shows rounds can keep finding new detail. You said to ask only
+  when code and web fail (N-014); this keeps that order and bounds the wait.
+Result: asked
+
+### T-043 Asked where the quote check runs
+Step: question
+Did: Asked the user to close H-060.
+Problem: Code notes now quote the line they cite. --verify-code reads each cited file from the
+  folder the lint runs in and fails when the quote is not within 3 lines (N-022). Plain lint and
+  --final read only the spec folder, so the example, whose code is made up, still passes. The
+  gate runs both flags.
+Question: Where should the quote check run?
+How to decide: Is the lint ever run on a spec folder away from its code, such as the example or
+  an old spec read later?
+Options:
+  1. Separate flag, gate runs it (Recommended): as built. --final alone keeps working on folders
+     away from their code.
+  2. Part of --final: one command at the gate. --final then fails on the example and on any spec
+     read away from its code.
+  3. Drop the quote check: stale code facts are left to the dry run, which cannot see the code.
+Recommendation: Option 1. The example has no real code (N-024), and an old spec must still lint
+  after its code moves (N-022).
+Result: asked
+
+### T-044 The user answered the four questions
+Step: answer
+Did: Recorded the answers to T-040, T-041, T-042 and T-043 and closed H-057 to H-060 with the
+  user's words. The answer to H-059 raised H-061, closed by my own call from N-011.
+Result: U-023 to U-026. H-061.
+
+### T-045 Added a note on the answers and found four notes with no quote
+Step: recon
+Did: Added N-027 with the user's four answers and H-062, first closed by my own call. Ran the
+  0.4.0 lint with --final and --verify-code: four code notes of the first run had no Quote. Their
+  lines are at commit c4177c0 or in the host's tool schema, so each got "Quote: none" with that
+  reason. On review, H-062 decides whether a run can end without "No guesses", which changes
+  R-013 and is not cheap to undo, so I reopened it for the user and set its Phase to product.
+Result: N-027. H-062 open. Quote lines on N-003, N-004, N-009, N-011.
+
+### T-046 Asked whether a dry run follows the answers after round 3
+Step: question
+Did: Asked the user to close H-062.
+Problem: You chose that guesses still open after 3 dry-run rounds go to you (U-025). R-013 says a
+  run finishes only when a fresh agent reports no guesses. If no dry run follows your answers, a
+  run can end without that reply. If one does, the rounds can go on. The first run of this spec
+  needed 11 rounds (N-024).
+Question: After you answer the guesses left at round 3, does one more dry run follow?
+How to decide: Is "No guesses" from a fresh agent a must for every finished run, or is your answer
+  to the leftover guesses enough?
+Options:
+  1. One final dry run (Recommended): after your answers, the spec is fixed and one fresh agent
+     checks it. New guesses from that round go to you too, then the gate ends. "No guesses" is
+     reached in most runs, and the run is bounded at 4 rounds.
+  2. No more dry run: your answers end the gate, the hand-off says the dry run stopped at round
+     3. Fastest, but a fix you asked for is never read by a fresh agent.
+  3. Repeat until "No guesses": every 3 rounds, the leftover guesses go to you, with no upper
+     bound. Keeps R-013 as it is; a long run asks you more than once.
+Recommendation: Option 1. A fix made from your answers can still leave a guess, and one more
+  round catches it; a bound keeps the wait known. Rests on N-024 and my judgment.
+Result: asked
+
+### T-047 The user chose a final dry run and asked for more review
+Step: answer
+Did: Recorded the answer to T-046 and closed H-062. Recorded two messages sent while I wrote the
+  spec, asking for a self consistency check, a completeness check, an adversarial review and self
+  reflection. They can mean a review of this run or a new part of the skill's gate, so I wrote
+  H-063 for the user.
+Result: U-027 to U-029. H-063.
+
+### T-048 Asked whether the gate gains a review
+Step: question
+Did: Asked the user to close H-063.
+Problem: You asked for a self consistency check, a completeness check, an adversarial review and
+  self reflection (U-028, U-029). The gate today is the lint and a blind dry run that lists only
+  guesses (N-009, N-023). The spec in issue 1 passed both and still had a goal with no requirement
+  and a contradiction closed by inference (N-018). A blind dry run cannot see those: it reads only
+  the two spec files, not the idea or the notes.
+Question: Should these reviews be done only for this run, or become part of every run's gate?
+How to decide: Do you want every fast-spec run to pay for one more fresh agent, in return for
+  catching gaps between the spec, the idea and the notes?
+Options:
+  1. Both (Recommended): I run them on this spec now, and the spec adds a review step to the gate
+     after the dry run: a fresh agent reads the spec and the sources and lists contradictions
+     between them, stated goals or holes the spec drops, and the strongest attack on the design.
+     Each finding becomes a hole. Marked not built yet.
+  2. This run only: I run them on this spec now. The skill's gate does not change.
+  3. Skill only: add the step to the spec, not built yet. This run's gate stays lint and dry run.
+Recommendation: Option 1. The gaps of issue 1 sat between the spec and its sources, which the
+  blind dry run never reads (N-018). Rests on N-018 and N-023.
+Result: asked
+
+### T-049 The user chose a review step for this run and for the skill
+Step: answer
+Did: Recorded the answer to T-048, closed H-063 and wrote N-028. The answer raised H-064, how
+  often the review runs, which I closed with my own call.
+Result: U-030. N-028. H-064.
+
+### T-050 Wrote the 0.4.0 changes into product.md and design.md
+Step: write
+Did: product.md: Goals now end with requirement ids and a sixth goal covers issue 1; R-013 holds
+  the round limit and the review; R-023 to R-033 added; Assumptions is None, its two facts moved
+  to D-018 and the Runs in line. design.md: Approach paragraph for 0.4.0; Precedent on D-001 to
+  D-010; D-005 rewritten for the round limit; D-011 to D-019 added; Interfaces gained the 0.4.0
+  lines, codes SL032 to SL041, the new dry-run prompt, the review prompt and a How it runs line;
+  four edge cases; Runs in; Fails if on C-001 to C-023; C-013 to C-015 changed; C-024 to C-036
+  added; build order steps 8 to 13. Ran every new test check on a broken copy of this folder or
+  of the example; C-032 first stated the wrong SL039 count and was fixed.
+Result: lint "OK: 28 notes, 64 holes, 33 requirements, 19 decisions, 36 checks".
+
+### T-051 The user approved both files
+Step: approval
+Did: Showed a summary of product.md and design.md and asked for approval of both, with the
+  options "Approve both (Recommended)" and "Change something first".
+Result: U-031, approved.
+
+### T-052 Lint before the dry run
+Step: lint
+Did: Ran spec_lint.py --final --verify-code specs/fast-spec from the repository root.
+Result: "OK: 28 notes, 64 holes, 33 requirements, 19 decisions, 36 checks", exit 0.
+
+### T-053 Dry run, round 1
+Step: dry run
+Did: Gave a fresh sub-agent only product.md and design.md with the dry-run prompt from
+  templates.md, word for word.
+Result: 10 guesses: C-032 Expected contradicts itself; C-027 names no folder and no outside file;
+  C-035 needs git and history; whether --final checks Quote; Raised by of a review finding that
+  weakens a goal; what --final turns on; exit on a usage error; what manual checks need; which
+  finished folder test checks use; C-016 misses a commit. The C-032 fix of T-050 had not been
+  saved: the command that held it was refused. Wrote N-029 to N-032 from lint runs and code, and
+  closed H-065 to H-074: four by notes, five by my own calls, none for the user.
+
+### T-054 Asked for a Codex review
+Step: recon
+Did: The user asked for a Codex review (U-032). Ran it on the whole branch diff with the spec
+  sources, 138 KB; it stopped at its 5.5 minute limit with no review. Started it again on the
+  skill files, README, CHANGELOG and AGENTS.md only.
+Result: first run: no review, timeout. Second run started.
+
+### T-055 Codex review result
+Step: recon
+Did: Read the second Codex run, on the skill files, README, CHANGELOG and AGENTS.md. Tried each
+  of its ten points on copies of the example.
+Result: ten points, gate fail. Six held: an empty user quote, a blank inventory Command, a hit
+  that names nothing, a non-ASCII Count that crashed the lint, an assumed product hole left out
+  of Assumptions, a Precedent with any start. Four did not hold or are by design (N-033). The
+  review did not cover examples/ or specs/.
+
+### T-056 Fix the Codex points
+Step: question
+Did: Asked the user to close H-075.
+Problem: Codex found six real lint bugs in 0.4.0. Two are P1: a contradiction closed by an empty
+  quote passes, and a removal with a blank inventory passes. Fixing them changes spec_lint.py,
+  which goes past a spec run.
+Question: Codex found 6 real lint bugs in 0.4.0 (2 P1: empty user quote passes, blank inventory
+  passes). Fix them now in spec_lint.py, with a broken-copy test each and the spec and
+  templates updated?
+How to decide: whether a spec that passes the gate should still let these through, against a
+  larger change before commit.
+Options:
+  1. Fix the 6 real ones (Recommended): each rule tried on a broken copy first; the spec gains
+     the rules.
+  2. Only the two P1s: the other four recorded as not built yet.
+  3. Record only, fix later: the findings go into the hand-off as open lint bugs.
+Recommendation: Option 1, because the two P1s let through the gaps 0.4.0 was built to catch
+  (N-033).
+Result: asked
+
+### T-057 Fix all six
+Step: answer
+Did: Recorded the answer to T-056 as U-033 and closed H-075. Changed spec_lint.py, templates.md,
+  migrations.md, README.md and CHANGELOG.md, and moved four note Sources to their new lines.
+Result: U-033. 38 broken-copy cases give the expected codes, 8 of them new. ruff passes.
+
+### T-058 Dry run, round 2
+Step: dry run
+Did: Gave a new fresh sub-agent only product.md and design.md with the dry-run prompt, word for
+  word.
+Result: 8 guesses: where errors print and how they name an entry; which check C-008 empties;
+  Raised by of a contradiction found at recon; whether approvals are questions; what the gate
+  runs again after a requirement change; the idea and code of each manual check; a failed or
+  off-format dry-run agent; how C-017 calls the lint and which names it searches. Wrote N-034
+  to N-037 and closed H-076 to H-083: four by notes, four by my own calls.
+
+### T-059 Dry run, round 3
+Step: dry run
+Did: Gave a new fresh sub-agent only product.md and design.md with the dry-run prompt, word for
+  word.
+Result: 9 guesses. Four close from code: the text of a chosen option and the new sentence of
+  C-019 (N-038), the Precedent of an early-stop decision (N-039), and the order of lint errors
+  (N-040): H-085, H-087, H-088, H-090. Under the round-3 rule the rest go to the user, not to
+  my calls: manual checks whose run may hold no event (H-084, from four guesses), how a removal
+  finds other repositories (H-086), and how the dry-run agent is kept blind (H-089).
+
+### T-060 Manual checks must hold their event
+Step: question
+Did: Asked the user to close H-084.
+Problem: C-005, C-006, C-012, C-014, C-019 and C-036 read only "a transcript of one run". A run
+  with no question, no round-3 guess, no review finding or no assumed hole passes them, and a
+  wrong build goes unseen.
+Question: Must each manual check's Setup name a run that holds the event it checks?
+How to decide: whether a reviewer's extra runs are worth a check that can always fail.
+Options:
+  1. Yes, name the event (Recommended): each Setup says what the run must hold, such as at least
+     one question, a round-3 guess, a review finding or an assumed hole. More runs to set up.
+  2. No, a check with no event is marked not applicable: fewer runs, but a wrong build can pass.
+Recommendation: Option 1, because a check that can pass with nothing to check proves nothing;
+  templates.md asks each check to name the wrong build it catches. This rests on judgment.
+Result: asked
+
+### T-061 How a removal finds other repositories
+Step: question
+Did: Asked the user to close H-086.
+Problem: R-030 and migrations.md say to search every repository that builds, deploys, configures
+  or calls the thing, but not how the run finds repositories outside the target (N-021). The
+  gap in issue 1 was a repository nobody listed (N-018).
+Question: How does a migration or removal run find the other repositories?
+How to decide: whether one more question per migration run is worth not missing a repository.
+Options:
+  1. Ask the user, plus what the code names (Recommended): one recon question, "which other
+     repositories build, deploy, configure or call it?", added to repositories the code points
+     to. One question per run; the user may still miss one.
+  2. Scan the folders beside the target repository: no question; finds only clones that sit
+     there, and may read unrelated repositories.
+  3. Only repositories the code names, in CI files, deploy scripts or URLs: no question; misses
+     one that is not named.
+Recommendation: Option 1, because in issue 1 the missed repository was not named in the code
+  (N-018).
+Result: asked
+
+### T-062 Keeping the dry run blind
+Step: question
+Did: Asked the user to close H-089.
+Problem: SKILL.md gives the fresh agent only product.md and design.md, but nothing tells it to
+  read nothing else (N-041). A sub-agent with file tools can open sources/ or the code.
+Question: How does the gate keep the dry-run agent from reading other files?
+How to decide: whether to rely on an instruction any host can pass, or on the host's tools.
+Options:
+  1. Paths plus a read limit (Recommended): the agent gets the two paths and the line "Read only
+     these two files and nothing else (no other files, no repository, no web)." before the
+     prompt. Works on any host; relies on the agent obeying.
+  2. Paste the two files into the prompt, with no paths: the agent does not know where the
+     repository is; a large spec makes a long prompt.
+  3. Leave it to the host: no change; the dry run may read the code and miss guesses.
+Recommendation: Option 1, because this run used it in rounds 1 to 3 and each round found
+  guesses (N-041).
+Result: asked
+
+### T-063 Round-3 answers
+Step: answer
+Did: Recorded the answers to T-060, T-061 and T-062 as U-034, U-035 and U-036, wrote N-042 and
+  closed H-084, H-086 and H-089. Named the event in the Setup of C-005, C-006, C-012, C-014,
+  C-019 and C-036. Added the repository question to migrations.md, D-015 and C-033, and the read
+  limit to SKILL.md, templates.md, D-017 and the dry-run prompt. Fixed C-021, C-022, C-037 and
+  D-007 from N-038 to N-040. No requirement text changed.
+Result: U-034, U-035, U-036; N-042.
+
+### T-064 Dry run, round 4, the last
+Step: dry run
+Did: Gave a new fresh sub-agent only the paths of product.md and design.md with the dry-run
+  prompt of templates.md, word for word, its read-limit line first.
+Result: 6 guesses, all closed from code: C-001 and the code note (N-043); which run of C-037's
+  last copy counts (N-044); the state of the example the test checks need (N-045); where the
+  second repository of C-033 is (N-042); the one-round limit on other hosts (N-046); C-002's
+  Fails if (N-047). Closed H-091 to H-096 by notes; none went to the user. Round 4 is the last
+  round under R-013, so the dry run ends here.
+
+### T-065 Review of the spec with its sources
+Step: dry run
+Did: Gave a fresh sub-agent the paths of product.md, design.md and the three sources, with the
+  review prompt of D-019 and a line that kept it to those five files. It ran once.
+Result: 13 contradictions, 7 dropped goals or answers, and one attack (N-048). Opened H-097 to
+  H-106. Closed from the files or by my own calls: H-100 (old records kept, idea line and N-001
+  now quote U-001 as typed), H-101, H-102, H-103, H-104, H-105 (the issue-1 parts templates.md
+  built now sit in R-006, R-025, R-026, R-027 and C-006, C-028) and H-106. Left for the user:
+  H-097 (late fixes read by no fresh agent), H-098 (a contradiction with the option chosen in
+  T-042) and H-099 (issue-1 parts not built).
+
+### T-066 Late fixes and a fresh read
+Step: question
+Did: Asked the user to close H-097.
+Problem: You chose a final dry run so that fixes are read by a fresh agent (T-046). My calls
+  H-064 and H-080 mean fixes made from round-4 guesses and from the review are read by no fresh
+  agent. In this run, 6 round-4 fixes and the review fixes are unread (N-048).
+Question: After round 4 and the review, does a fresh agent read the final files?
+How to decide: whether one more agent run per spec is worth a fresh read of the last fixes.
+Options:
+  1. One last blind dry run after the review (Recommended): its guesses go to you, then the
+     gate ends. One more agent run per spec; R-013 changes.
+  2. No, as now: the hand-off lists the fixes that no fresh agent read.
+  3. Repeat the review and the dry run until both are clean: no cap; the cost has no bound.
+Recommendation: Option 1, because it follows your reason for the final dry run (T-046) and
+  keeps the cap.
+Result: asked
+
+### T-067 More than 4 guesses left at round 3
+Step: question
+Did: Asked the user to close H-098.
+Problem: At round 3 you chose "After 3 rounds, ask me (Recommended)", whose text says leftover
+  guesses go to you in one question round (T-042). My call H-061 made it rounds of up to the
+  host's limit, 4 in Claude Code, because more than 4 do not fit one round.
+Question: When more than 4 guesses are left at round 3 or 4, how are they asked?
+How to decide: whether every guess stays your call, or a long list is cut to one round.
+Options:
+  1. Several rounds of up to 4 (Recommended): every guess gets a question.
+  2. One round only: the 4 that matter most are asked; the rest are closed as assumed and listed
+     in the hand-off.
+Recommendation: Option 1, because you chose to be asked about every guess left at round 3
+  (N-027). This rests on judgment.
+Result: asked
+
+### T-068 Parts of issue 1 not built
+Step: question
+Did: Asked the user to close H-099.
+Problem: Issue 1 asked for three things 0.4.0 does not build: a re-check of Precedent lines by
+  --verify-code (gap 2), the owner of a new config step outside a migration (gap 8), and a map
+  from each goal in the idea to a requirement and a check (gap 1). The review's strongest attack:
+  a goal dropped from the spec still passes the gate, because the review step that reads the
+  idea is not built yet (N-048).
+Question: Build these now, or record them as not built yet?
+How to decide: whether to close the strongest attack before this branch is committed.
+Options:
+  1. Build the review step now, record the other two as not built yet (Recommended): the review
+     (D-019) goes into SKILL.md and templates.md and covers gap 1.
+  2. Build all three now: also a Precedent quote check in the lint and an owner line for config
+     steps. The largest change.
+  3. Record all three as not built yet: the hand-off lists them.
+Recommendation: Option 1, because the review closes the attack the review itself found
+  (N-048), and the other two are smaller.
+Result: asked
+
+### T-069 Answer to T-066
+Step: answer
+Did: Recorded the reply in U-037 and closed H-097.
+Result: U-037, "One last blind dry run (Recommended)". N-053.
+
+### T-070 Answer to T-067
+Step: answer
+Did: Recorded the reply in U-038 and closed H-098.
+Result: U-038, "Rounds of up to 4 (Recommended)". N-053.
+
+### T-071 Answer to T-068
+Step: answer
+Did: Recorded the reply in U-039 and closed H-099.
+Result: U-039, "Build all three now". N-053.
+
+### T-072 Precedent check built as a file and line check
+Step: write
+Did: Added SL042 to spec_lint.py: under --verify-code, a Precedent that starts with path:line
+  must name a file in the current folder and a line within it. `none,` and `at commit <sha>`
+  are skipped. Ran 5 broken copies of this spec and the 38 earlier cases: 43 pass. The two
+  example cases under --verify-code now also report one SL042, as they report SL041, because
+  the example cites files of a repository that is not here.
+Result: The user asked whether an adversarial Codex review was done (U-040): no; one short
+  Codex review of the lint and docs ran before this build. SL042 checks less than the option
+  the user chose ("a Precedent quote check", T-068): opened H-107. The round cap (D-005) was not
+  among the three parts the user chose, and the gate text changes with it: opened H-108.
+
+### T-073 The Precedent check against the option chosen
+Step: question
+Did: Asked the user to close H-107.
+Problem: You chose "Build all three now", whose text says "a Precedent quote check in the lint"
+  (T-068). What I built, SL042, checks only that the Precedent's file exists and has that line.
+  A Precedent whose code moved within the file still passes. A Precedent has no quoted line to
+  compare, unlike a code note (N-048).
+Question: How does --verify-code check a Precedent?
+How to decide: whether a stale Precedent must fail, at the cost of one more line per decision.
+Options:
+  1. A quote line, checked like code notes (Recommended): each Precedent that cites a path:line
+     gets a `Precedent quote:` line copied from that file, or `none, <reason>` for a file in
+     another repository. --verify-code checks it within 3 lines. Every spec adds a line per
+     decision; 0.4.0 is already a breaking change.
+  2. File and line exist, as built: no new line; moved code within a file still passes.
+Recommendation: Option 1, because it is what you chose and it catches what gap 2 of issue 1
+  found. This rests on the notes (N-018, N-048).
+Result: asked
+
+### T-074 The round cap in the gate text
+Step: question
+Did: Asked the user to close H-108.
+Problem: The round cap you chose at round 3, at most 4 dry-run rounds (D-005, N-027), is in the
+  spec but not in SKILL.md. Putting in the review step and the last blind dry run rewrites the
+  same gate paragraph. Left out, SKILL.md says "repeat until No guesses" while R-013 says the
+  dry run ends at round 4.
+Question: Build the round cap into SKILL.md now?
+How to decide: whether the gate text should match R-013 in this change.
+Options:
+  1. Yes, in the same gate text (Recommended): about 3 lines of SKILL.md, which has 6 to spare.
+  2. No, record it as not built yet: SKILL.md and R-013 disagree until a later change.
+Recommendation: Option 1, because it is the same paragraph and you already chose the cap
+  (N-027). This rests on the notes.
+Result: asked
+
+### T-075 Answer to T-073
+Step: answer
+Did: Recorded the reply in U-041 and closed H-107.
+Result: U-041, "Quote line, like notes (Recommended)". N-054.
+
+### T-076 Answer to T-074
+Step: answer
+Did: Recorded the reply in U-042 and closed H-108.
+Result: U-042, "Yes, same gate text (Recommended)". N-054.
+
+### T-077 Build of the three parts of issue 1 and the round cap
+Step: write
+Did: Made SL042 a quote check (N-058): `Precedent quote:` under each path:line Precedent,
+  checked under --verify-code like a code note's Quote. Added quotes to the 14 path:line
+  Precedents of this spec, copied from the cited commit, and to D-003 of the example. Added to
+  SKILL.md the 4-round cap, the review and the last blind dry run (N-055, N-056), and to
+  templates.md the review prompt (N-057), the Precedent quote rule and who does a config step
+  (N-059). Updated migrations.md, README.md, CHANGELOG.md and the lint's docstring. Brought
+  D-005, D-014, D-017, D-019, the Approach, Edge cases, Interfaces, C-013, C-028 and C-036 in
+  step, added C-038 and build order step 15. Changed R-013, R-026 and R-028. Opened and closed
+  H-109 and H-110 by my own calls.
+Result: SKILL.md has 148 lines. ruff passes. 48 lint cases pass, 10 of them for SL042. The lint
+  passes this spec with --final --verify-code: 59 notes, 110 holes, 33 requirements, 19
+  decisions, 38 checks.
+
+### T-078 Approval of seven changed requirements
+Step: approval
+Did: Showed the change to R-006, R-013, R-025, R-026, R-027, R-028 and R-032, each in one line,
+  and asked for approval.
+Result: U-043, "Approve all (Recommended)".
+
+### T-079 Final lint
+Step: lint
+Did: Ran from the repository root: `spec_lint.py --final --verify-code specs/fast-spec`, ruff on
+  the lint, `sh -n install.sh`, and the lint with and without `--final` on examples/rate-limit.
+Result: OK: 59 notes, 110 holes, 33 requirements, 19 decisions, 38 checks. ruff: All checks
+  passed. The example: OK. The 48 broken-copy cases passed on the lint as it is now, before only
+  its docstring changed; their script was lost with the scratch folder and was not run again.
+
+### T-080 Hand-off
+Step: hand-off
+Did: Printed the paths and the summary. The user asked to merge (U-045) before the adversarial
+  Codex pass and the last blind dry run of H-097 ran on this spec.
+Result: Not done in this run: the last blind dry run on the final files, and an adversarial
+  Codex pass; the one Codex review read the lint and docs, not specs/ or examples/. Agent
+  calls in this continuation: H-100 to H-104, H-106, H-109, H-110. No assumptions. The review's
+  strongest attack, a dropped goal that still passes the gate, is now met only by the review
+  step, which no script checks.
