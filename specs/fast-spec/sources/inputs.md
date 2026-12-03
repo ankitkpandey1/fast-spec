@@ -236,3 +236,27 @@ In reply to: none, sent after the approval
 ### U-045 Merge
 In reply to: the answer that nothing was committed and four steps were left
 > get pr merged
+
+### U-046 Question about the merge
+In reply to: none, sent after the hand-off
+> is pr merged?
+
+### U-047 Ask to publish
+In reply to: none, sent after the answer that PR 2 was merged
+> can u publish it too?
+
+### U-048 Kind of publish
+In reply to: 0.4.0 is already live for users: install.sh downloads main, and the plugin marketplace reads main. The repo has no tags or GitHub releases yet. What should "publish" mean here?
+> GitHub release v0.4.0 (Recommended)
+
+### U-049 Ask to check the spec against the implementation
+In reply to: none, sent while the release was being prepared
+> and veirfy if all impl and spec are algined
+
+### U-050 Fix the mismatches before the tag
+In reply to: Spec vs implementation: the lint matches exactly, but README, templates, SKILL.md step 2 and the spec text have mismatches. Fix before tagging v0.4.0?
+> Fix all, then release (Recommended)
+
+### U-051 Question about the version
+In reply to: none, sent while the fixes were made
+> and this goes to 0.4.1?

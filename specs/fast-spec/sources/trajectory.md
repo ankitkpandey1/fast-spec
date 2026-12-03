@@ -857,3 +857,48 @@ Result: Not done in this run: the last blind dry run on the final files, and an 
   calls in this continuation: H-100 to H-104, H-106, H-109, H-110. No assumptions. The review's
   strongest attack, a dropped goal that still passes the gate, is now met only by the review
   step, which no script checks.
+
+### T-081 Check of the spec against the implementation
+Step: dry run
+Did: After PR 2 was merged, gave a fresh sub-agent the spec and the implementation files and
+  asked for every disagreement, tested on broken copies. Also compared lint codes and both
+  prompts by script.
+Result: The lint, its codes and both prompts agree with the spec. The text disagrees: README
+  claims and snippets, the old-commit form of Quote none in templates.md, SKILL.md step 2 on a
+  contradiction found at recon, the upgrade path of R-032, six spec details absent from the
+  skill, four skill rules absent from the spec, and small spec slips. Opened H-111.
+
+### T-082 Which side changes
+Step: question
+Did: Asked the user to close H-111.
+Problem: The lint matches the spec; README, templates.md, SKILL.md step 2 and the spec text do
+  not (T-081).
+Question: Spec vs implementation: the lint matches exactly, but README, templates, SKILL.md step 2
+  and the spec text have mismatches. Fix before tagging v0.4.0?
+How to decide: whether the first tag should carry the known mismatches.
+Options:
+  1. Fix all, then release (Recommended): one follow-up PR fixes the docs, brings the spec up
+     to the skill, puts the upgrade path in SKILL.md and CHANGELOG, and moves the six spec-only
+     details into templates.md. Merge it, then tag.
+  2. Fix clear ones, then release: the docs and spec text only.
+  3. Release now, fix later: tag e68abeb now and fix in 0.4.1.
+Recommendation: Option 1, because the tag is the first and the fixes are text only.
+Result: asked
+
+### T-083 Answer to T-082
+Step: answer
+Did: Recorded the reply in U-050 and closed H-111. The user asked whether this is 0.4.1
+  (U-051): yes, because main has served 0.4.0 since PR 2 and a plugin install may update only
+  when the version changes. v0.4.0 is tagged on e68abeb and v0.4.1 on this fix.
+Result: U-050, "Fix all, then release (Recommended)".
+
+### T-084 Alignment fixes for 0.4.1
+Step: write
+Did: README: the trajectory claim, the three snippets, the one-round lines, the recommendation
+  line. templates.md: Quote none at an older commit, the web part of a contradiction hole and of
+  a host with no web access, no Precedent from the spec's own build, when a dry-run reply passes,
+  a failed agent, the hand-off of round-3 and round-4 guesses. SKILL.md: the upgrade path, a
+  contradiction found at recon, the host's own question limit; 149 lines. design.md: the open
+  state, the Change line position, SL014, SL035, heading levels, C-032, four skill rules as edge
+  cases. Version 0.4.1 in the plugin files, SKILL.md and the lint. No requirement text changed.
+Result: N-060 to N-066.
