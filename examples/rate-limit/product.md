@@ -8,8 +8,8 @@ One client that sends many requests slows the API for every other client (N-004)
 - The on-call engineer, who needs a clear signal that a client was limited.
 
 ## Goals
-- A single key cannot take more than its share of requests.
-- A limited client knows when to retry.
+- A single key cannot take more than its share of requests (R-001, R-002, R-003).
+- A limited client knows when to retry (R-001).
 
 ## Non-goals
 - Limits per user, per IP or per endpoint.
@@ -27,8 +27,7 @@ Requests made with one key never change how many requests another key has left (
 A key with no override may send 100 requests in any rolling 60 seconds. A key with a configured override uses that value instead.
 
 ## Assumptions
-- The window is rolling, not a fixed clock minute. A rolling window avoids a burst at each minute boundary.
-- Requests rejected with 429 do not count towards the limit.
+None
 
 ## Decisions log
 - Per key or per user: the user said "Per key. One customer can have three keys and each gets its own limit." (N-004)

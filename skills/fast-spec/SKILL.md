@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Python 3.10 or newer for the lint script. Works best when the host can start sub-agents and has a question tool.
 metadata:
   author: ankitkpandey1
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # fast-spec
@@ -56,20 +56,24 @@ second run counts only open and new holes.
 
 **1. Recon, before any question.** Read the code the idea touches. Search the web only when the
 idea depends on an outside fact: a library, an API, a standard, how others solved it. Save every
-finding as a note `N-001`, `N-002`, ... in `sources/notes.md` with its `Source:` and `Kind:`. Write
-`Web research: yes` or `Web research: no, <reason>` under the idea line. If the host has
+finding as a note `N-001`, `N-002`, ... in `sources/notes.md` with its `Source:` and `Kind:`; a
+code note also quotes the line it cites. Write `Web research: yes` or `Web research: no, <reason>`
+and `Change: feature`, `migration` or `removal` under the idea line. For a migration or removal,
+read `references/migrations.md` now. Note how the tests run here: the command, the rights they
+have, the state they share. If the host has
 sub-agents, hand recon and research to them and ask for notes in that format. Stop reading when
 new notes stop closing holes. If the repository is empty, still write one `user` note that
 quotes the idea and one `code` note that says the repository is empty.
 
 **2. List the holes.** Write every hole under `## Holes` in `notes.md` as `H-001`, `H-002`, ...
 with Phase (`product` or `design`), `Raised by: recon`, what you tried in code and on the web,
-and `Closed by`: the note that closes it, or `open` for now. Then print, before any question:
+and `Closed by`: the note that closes it, or `open` for now. Each goal the idea states (fast,
+safe, no downtime) becomes a goal or a hole; never drop one. Then print, before any question:
 - one line `Idea check: exists in <file>`, `Idea check: contradicted by N-00n` or
   `Idea check: nothing found`;
 - the title of each hole that needs the user, one per line;
 - the count line: `Holes: <total>. Closed from code or web: <n>. My calls: <k>. Need you: <m>.
-  Say "enough" at any time to stop.` Print it once. It counts only the holes raised by recon.
+  Say "enough" at any time to stop.` Print it once. It counts only the holes listed in this step.
 
 **3. Interview.** Ask one question per hole that needs the user, in the question shape below.
 Product holes are about intent only: who, the problem, the wanted behaviour, non-goals, how we
@@ -82,8 +86,9 @@ behaviour, limits, and how each requirement will be checked.
   user's approval before any design question.
 - An answer that raises a new hole adds it with `Raised by: answer to H-00n`. Try code and web
   on it first.
-- An answer that contradicts a note or an earlier answer adds a hole with
-  `Raised by: contradiction` whose title names both sides. Only the user closes it.
+- An answer that contradicts a note or an earlier answer, or a call that weakens a goal the user
+  stated, adds a hole with `Raised by: contradiction` whose title names both sides. Only the user
+  closes it.
 - If an answer changes `product.md` after the user approved it, show the change and get
   approval again.
 - The interview ends when every hole is closed.
@@ -94,18 +99,26 @@ interfaces with exact names and shapes, edge cases, a build order, and a Checks 
 every requirement has at least one named check, written as setup, action and expected observable
 result.
 
-**5. Gate.** Both parts must pass, for every run.
+**5. Gate.** Every part runs, in this order, for every run.
 - (a) Run `python3 <skill-dir>/scripts/spec_lint.py specs/<slug>`. Fix every error and run it
   again until it exits 0.
-- (b) Checker dry run. Give a fresh agent only `product.md` and `design.md` (a sub-agent if the
-  host has one; otherwise do it yourself in a pass that reads only those two files, and say so
-  in the hand-off). Give it the dry-run prompt from `references/templates.md`, word for word.
+- (b) Checker dry run. Give a fresh agent only the paths of `product.md` and `design.md` (a
+  sub-agent if the host has one; otherwise do it yourself in a pass that reads only those two
+  files, and say so in the hand-off). Give it the dry-run prompt from `references/templates.md`,
+  word for word, with its first line that limits it to those two files.
   Each guess becomes a hole with `Raised by: dry run` and is closed in the usual order: code,
   web, then the user. Fix the spec and repeat with a new fresh agent until the reply is
-  "No guesses".
-- If closing a dry-run hole changes the text of a requirement at all, get approval of it again.
-- Finish only when the dry run reports no guesses and `spec_lint.py --final specs/<slug>` exits
-  0. `--final` also requires the `lint` and `dry run` trajectory entries.
+  "No guesses", for at most 4 rounds. From round 3 on, a guess that code and web cannot close
+  goes to the user, never to your own call. After round 4 the dry run ends; say so in the hand-off.
+- (c) Review. Give one fresh agent the paths of the spec files and `sources/` with the review
+  prompt from `references/templates.md`. Each finding is a hole, closed in the usual order.
+- (d) Last dry run: one more round of (b) on the final files. A guess that code and web cannot
+  close goes to the user. Then the dry run is over.
+- If closing a hole changes the text of a requirement at all, get approval of it again.
+- Finish only when `spec_lint.py --final --verify-code specs/<slug>` exits 0, run from the
+  repository root. `--final` also requires the `lint` and `dry run` trajectory entries.
+  `--verify-code` checks each quote of a code note or a Precedent against the working tree; if
+  that is not the base branch head, say so in the hand-off.
 
 **6. Hand off.** Print the paths of the two spec files and of `sources/`, and a short summary: what the idea is, the number of
 holes and how each kind was closed, the number of requirements and decisions, every agent call
@@ -114,12 +127,13 @@ and every assumption. Stop. Do not start coding.
 ## Early stop
 
 When the user says "enough", stop asking. Close each open hole as
-`Closed by: assumed, <your call>. If wrong: <what breaks>.` Copy that sentence to Assumptions in
-`product.md` (product holes). A design hole becomes a full decision in `design.md`: Chosen is
-your call, Rejected is the other reading, Evidence is `user stopped early, H-00n`, Revisit when
+`Closed by: assumed, <your call>. If wrong: <what breaks>.` Copy that sentence, with the hole id,
+to Assumptions in `product.md` (product holes). A design hole becomes a full decision in `design.md`: Chosen is
+your call, Rejected is the other reading, Evidence is `user stopped early, H-00n`, Precedent is
+what the code shows, with its quote, or `none, user stopped early`, Revisit when
 is `the user answers H-00n`, and the `If wrong:` clause is repeated word for word. Ask for no
-approval. The gate still runs: a dry-run guess that code and web cannot close is also closed as
-assumed. List every assumption in the hand-off.
+approval. The gate still runs: a dry-run guess or review finding that code and web cannot close is also
+closed as assumed. List every assumption in the hand-off.
 
 ## The question shape
 
@@ -129,22 +143,6 @@ question. Record each answer in the user's own words in the spec's Decisions log
 
 ## File formats
 
-Read `references/templates.md` before you write any file. The lint enforces it. In short:
-
-- Ids are `###` headings: `U-001` (inputs), `T-001` (trajectory), `N-001` (notes), `H-001`
-  (holes), `R-001` (requirements), `D-001` (decisions), `C-001` (checks).
-- A trajectory entry has `Step` (`recon`, `holes`, `question`, `answer`, `write`, `approval`,
-  `lint`, `dry run` or `hand-off`), `Did` and `Result`; a `question` entry also has the five parts.
-- A hole has four fields: `Phase`, `Raised by`, `Tried` (`code: ...; web: ...`, each part either
-  what was searched or `none, <reason>`) and `Closed by` (`note N-00n`, `user, "<words>"`,
-  `agent, <call>. If wrong: <what breaks>.` or, after an early stop, `assumed, <call>. If wrong:
-  <what breaks>.`; `open` only while the run is going).
-- `product.md` sections, in order: Problem, Users, Goals, Non-goals, Requirements, Assumptions,
-  Decisions log, Open questions.
-- `design.md` sections, in order: Approach, Decisions, Interfaces, Edge cases, Checks, Build
-  order, Open questions.
-- Each requirement is one observable behaviour in one or two sentences.
-- Each check names the requirements it covers, a kind (`test`, `property` or `manual`), and its
-  setup, action and expected result. Expected states something a person can observe, and a wrong
-  build would get it wrong.
-- Placeholders (`TBD`, `TODO`, `???`) are errors. Record the doubt as a hole.
+Read `references/templates.md` before you write any file. The lint enforces it: ids, fields,
+sections and their order, and what each check, decision, goal and assumption must carry.
+Placeholders (`TBD`, `TODO`, `???`) are errors: record the doubt as a hole.

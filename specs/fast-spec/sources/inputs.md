@@ -90,3 +90,149 @@ In reply to: the note that version 0.3.0 was pushed and a dry run was still runn
 ### U-018 How much of each question is kept
 In reply to: Do you approve the product spec at 22 requirements, with trajectory.md as one short entry per step?
 > Save full questions too
+
+### U-019 Asked to check the issues and propose fixes
+In reply to: start of the 0.4.0 work
+> check issues and tell me what do u propose for fixes?
+
+### U-020 Issue 1, the retro, filed by the user on GitHub
+In reply to: read while answering U-019
+> ## Retro: spec vs build on a two-release service-retirement migration
+>
+> A fast-spec run produced a spec (17 requirements, 10 decisions, 19 checks) that passed `spec_lint.py --final` and a clean dry run. The core design held during the build. These 9 classes of gap still reached the build, review or rollout. Each one says what happened, which step should have caught it, and a proposed change.
+>
+> ### 1. A goal stated in the idea got no requirement, and a conflict with it was closed by inference
+> The idea said "zero downtime". The spec had no requirement or check for it. A downtime window between deploy and data copy was recorded as an Assumption. Its evidence was an unrelated user quote ("simple change").
+> **Proposal:** at hand-off, every goal word in the idea (U-001) maps to at least one R and one C, and the lint checks this. Any assumption that weakens a stated goal is a contradiction hole that only the user can close.
+>
+> ### 2. Code facts go stale, and names are not checked against their mechanism
+> A decision relied on a branch of a function that had already been deleted. An interface named a registry key that the registry does not use (it registers by class name).
+> **Proposal:** before hand-off, re-verify every code citation in Decisions and Interfaces at the base branch head (quote match). For each exact name in Interfaces, cite the line that consumes it.
+>
+> ### 3. The design does not say how the code runs in this codebase
+> Raw SQL was specified, but not how it executes: the house ORM session has no default bind. Error paths (what a failed create returns) and transaction ownership (flush vs commit) were left open. A "refuse X" decision missed a call path that reached X through a default argument.
+> **Proposal:** each interface gets "runs through", "on failure" and "commits" lines. Each refusal lists the call sites that reach it, defaults included.
+>
+> ### 4. A check's setup was not buildable, and one check could not fail
+> The check setup needed CREATE DATABASE, which the test role does not have. It also assumed an empty table that other tests share. A "this release changes nothing at runtime" check was a test that passes with the change reverted.
+> **Proposal:** recon records the test environment's capabilities (role privileges, shared fixtures). The dry run asks, for each check, whether its setup can be built there and which wrong build makes it fail. A "nothing changes" requirement gets a diff or review check, not a test.
+>
+> ### 5. The removal inventory was incomplete
+> For a retire/remove spec, 4 references (a caller queuing a removed task, a script, a test patching a removed method, a doc runbook) were missed.
+> **Proposal:** a removal spec includes a command-generated inventory note (grep plus count). The build order assigns every hit, and the lint fails on unassigned ones.
+>
+> ### 6. A decision did not follow the house pattern
+> The first design ran a data migration inline. The repo's pattern is an online script that submits an idempotent async task. The user had to correct it.
+> **Proposal:** each decision cites an exemplar `path:line` of how the codebase already does the same kind of thing, or says "no precedent".
+>
+> ### 7. No rollout check for a migration spec
+> Every check was unit-level. Nothing proved code-before-schema order, a rolling restart with mixed versions, or the admin flow end to end on a real server.
+> **Proposal:** when the idea is a migration or rollout, require at least one manual or e2e check that runs the release sequence in prod order on a box, with a downtime probe.
+>
+> ### 8. Config keys the design invented exist in no environment
+> The design read settings from a new config section. No environment had it, because the values lived only in the retired service's own config. The second release would have failed every create.
+> **Proposal:** for every config key the design reads, a note names its source in each environment (prod, dev boxes, k8s/feature, local). If a key is new, the build order includes the config step and its owner.
+>
+> ### 9. A deploying repo was missed
+> The spec covered one infrastructure repo. A second (k8s helm charts, feature-server workflow, local dev) also deploys the service and names the retired component in 31 files.
+> **Proposal:** recon lists every repo that builds, deploys or configures the service, with a grep count each. The spec states which ones change and in which release.
+
+### U-021 Fix it
+In reply to: the proposed fixes for issue 1
+> fix it, advise via fable
+
+### U-022 Run fast-spec on itself for 0.4.0
+In reply to: the report on the 0.4.0 changes on branch fix/retro-gaps
+> what was issue first? and use ask user question and run fast spec on this itsefl?
+
+### U-023 0.3.0 specs and the new lint
+In reply to: Should specs written by 0.3.0 fail the 0.4.0 lint?
+> Yes, breaking change (Recommended)
+
+### U-024 The new lines in every spec
+In reply to: Should the new lines be required in every spec, small ones too?
+> Always required (Recommended)
+
+### U-025 A round limit for the dry run
+In reply to: Should the dry run stop after a set number of rounds?
+> After 3 rounds, ask me (Recommended)
+
+### U-026 Where the quote check runs
+In reply to: Where should the quote check run?
+> Separate flag, gate runs it (Recommended)
+
+### U-027 A dry run after the answers at round 3
+In reply to: After you answer the guesses left at round 3, does one more dry run follow?
+> One final dry run (Recommended)
+
+### U-028 Asked for a self consistency check
+In reply to: none, sent while the spec was being written
+> also self consistency check?
+
+### U-029 Asked for completeness, adversarial review and self reflection
+In reply to: none, sent while the spec was being written
+> completetionless? adverisial review self reflection?
+
+### U-030 A review step in the gate
+In reply to: Should the consistency, completeness and adversarial reviews be done only for this run, or become part of every run's gate?
+> Both (Recommended)
+
+### U-031 Approval of both files
+In reply to: Do you approve product.md and design.md as summarised, so the gate (lint, dry run of up to 4 rounds, review, final lint) can run?
+> Approve both (Recommended)
+
+### U-032 Asked for a Codex review
+In reply to: none, sent while the dry run ran
+> get codex review
+
+### U-033 Fix the lint bugs Codex found
+In reply to: Codex found 6 real lint bugs in 0.4.0 (2 P1: empty user quote passes, blank inventory passes). Fix them now in spec_lint.py, with a broken-copy test each and the spec and templates updated?
+> Fix the 6 real ones (Recommended)
+
+### U-034 Manual checks hold their event
+In reply to: H-084: Must each manual check's Setup name a run that holds the event it checks (at least one question, a round-3 guess, a review finding, an assumed hole)?
+> Yes, name the event (Recommended)
+
+### U-035 How other repositories are found
+In reply to: H-086: How does a migration or removal run find the other repositories that build, deploy, configure or call the thing?
+> Ask user + code names (Recommended)
+
+### U-036 How the dry run stays blind
+In reply to: H-089: How does the gate keep the dry-run agent from reading files other than product.md and design.md?
+> Paths + read limit (Recommended)
+
+### U-037 Late fixes read by a fresh agent
+In reply to: H-097: After round 4 and the review, does a fresh agent read the final files?
+> One last blind dry run (Recommended)
+
+### U-038 Guesses left at round 3 or 4
+In reply to: H-098: When more than 4 guesses are left at round 3 or 4, how are they asked?
+> Rounds of up to 4 (Recommended)
+
+### U-039 Parts of issue 1 not built
+In reply to: H-099: Issue #1 parts not built (Precedent re-check, config-step owner, goal-to-check map; a dropped goal still passes the gate). Build now or record as not built yet?
+> Build all three now
+
+### U-040 Question about the Codex review
+In reply to: none, sent while the build of H-099 ran
+> is codex review brutual done?
+
+### U-041 Precedent check
+In reply to: H-107: How does --verify-code check a Precedent?
+> Quote line, like notes (Recommended)
+
+### U-042 Round cap in SKILL.md
+In reply to: H-108: Build the round cap (D-005, max 4 dry-run rounds) into SKILL.md now?
+> Yes, same gate text (Recommended)
+
+### U-043 Approval of the changed requirements
+In reply to: Approve the changed text of R-006, R-013, R-025, R-026, R-027, R-028 and R-032 in specs/fast-spec/product.md?
+> Approve all (Recommended)
+
+### U-044 Question about the pull request
+In reply to: none, sent after the approval
+> is all pr done and merged?
+
+### U-045 Merge
+In reply to: the answer that nothing was committed and four steps were left
+> get pr merged
